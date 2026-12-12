@@ -1,0 +1,44 @@
+:root {
+  --vp-c-brand-1: #4f6bed;
+  --vp-c-brand-2: #3d57d6;
+  --vp-c-brand-3: #2f47bf;
+  --vp-c-brand-soft: rgba(79, 107, 237, 0.14);
+}
+.dark {
+  --vp-c-brand-1: #8ea2ff;
+  --vp-c-brand-2: #7187f5;
+  --vp-c-brand-3: #5c72e6;
+  --vp-c-brand-soft: rgba(142, 162, 255, 0.16);
+}
+
+/* Reading comfort: slightly larger body text and looser lines for long sessions. */
+.vp-doc p,
+.vp-doc li {
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+
+.vp-doc .mermaid {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0;
+  overflow-x: auto;
+}
+
+/* Wide tables scroll inside their column; a floor on cell width stops one-word-per-line wrapping on phones. */
+.vp-doc table {
+  display: block;
+  overflow-x: auto;
+}
+@media (max-width: 640px) {
+  .vp-doc th,
+  .vp-doc td {
+    min-width: 8.5rem;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .vp-doc th:first-child,
+  .vp-doc td:first-child {
+    min-width: 6.5rem;
+  }
+}
