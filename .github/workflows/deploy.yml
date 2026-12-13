@@ -24,6 +24,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - uses: actions/configure-pages@v5
       - run: bun install --frozen-lockfile
+      - run: bun run lint
       - run: bun run build
       - uses: actions/upload-pages-artifact@v3
         with:
