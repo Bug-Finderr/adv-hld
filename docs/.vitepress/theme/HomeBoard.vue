@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { withBase } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import { data as sessions } from '../sessions.data'
 import { progress } from './progress'
 import Cubes from './Cubes.vue'
+import { slug } from './slug'
+
+const { frontmatter } = useData()
+const siteTitle = computed(() => frontmatter.value.title as string)
 
 type S = (typeof sessions)[number]
 const all = sessions.flatMap((s) => s.units.map((u) => ({ s, u })))
@@ -47,7 +51,7 @@ const date = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN'
 
 <template>
   <section class="board-home">
-    <h1 class="sr-only">Advanced HLD, read not watched</h1>
+    <h1 :id="slug(siteTitle)" class="sr-only">{{ siteTitle }}</h1>
 
     <ol ref="band" class="band" aria-label="Sessions">
       <li v-for="s in sessions" :key="s.slug" :class="state(s)">

@@ -4,6 +4,7 @@ import { withBase } from 'vitepress'
 import type { Session } from '../sessions.data'
 import { progress } from './progress'
 import Cubes from './Cubes.vue'
+import { slug } from './slug'
 
 const props = defineProps<{ session: Session; part: 'head' | 'units' }>()
 const date = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -18,7 +19,7 @@ const started = computed(() => props.session.units.some((u) => progress.done[u.i
     <img class="session-part" :src="withBase(`/parts/${session.part}.webp`)" alt="" width="120" height="120" />
     <div>
       <p class="session-kicker">Session {{ session.n }} · {{ date(session.date) }} · {{ session.cancelled ? 'Cancelled' : `${session.units.length} units, about ${total} min` }}</p>
-      <h1>{{ session.title }}</h1>
+      <h1 :id="slug(session.title)">{{ session.title }}</h1>
       <p v-if="session.summary" class="session-summary">{{ session.summary }}</p>
       <div class="session-go">
         <a v-if="next" class="continue" :href="withBase(next.url)">{{ started ? `Continue: unit ${next.n}` : 'Start with unit 1' }}</a>

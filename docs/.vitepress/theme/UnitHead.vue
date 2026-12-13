@@ -4,6 +4,7 @@ import { useData, withBase } from 'vitepress'
 import type { Session, Unit } from '../sessions.data'
 import { resolveActors } from './actors'
 import Cubes from './Cubes.vue'
+import { slug } from './slug'
 
 defineProps<{ session: Session; unit: Unit }>()
 const { frontmatter } = useData()
@@ -18,8 +19,10 @@ const focus = computed(() => frontmatter.value.focus as string | undefined)
       <a :href="withBase(session.url)">Session {{ session.n }} · {{ session.title }}</a>
       <span>Unit {{ unit.n }} of {{ session.units.length }} · {{ unit.minutes }} min</span>
     </p>
-    <Cubes class="unit-title-cubes" :units="session.units" :current="unit.id" />
-    <h1>{{ unit.title }}</h1>
+    <!-- Touch screens get plain cubes (24px links fail touch-size checks); laptops below the bar strip get links. -->
+    <Cubes class="unit-title-cubes cubes-touch" :units="session.units" :current="unit.id" />
+    <Cubes class="unit-title-cubes cubes-pointer" :units="session.units" :current="unit.id" links />
+    <h1 :id="slug(unit.title)">{{ unit.title }}</h1>
   </header>
   <div v-if="actors.length" class="unit-rail" :style="{ '--lanes': actors.length }" aria-hidden="true">
     <span v-for="(a, i) in actors" :key="a.id" class="lane" :class="{ focus: a.id === focus }" :style="{ '--i': i }" />

@@ -432,8 +432,11 @@ details.check summary:hover .check-q {
   position: relative;
   width: 100%;
 }
+/* Scales to its box until Seq.vue measures it (first paint, or no JS); after that the drawing is 1:1. */
 .seq svg {
   display: block;
+  width: 100%;
+  height: auto;
   overflow: visible;
 }
 .seq-heads {
@@ -672,9 +675,9 @@ a.cube:focus-visible {
   .unit-nav {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
     margin-right: auto;
-    padding-left: 20px;
+    padding-left: 18px;
     font-family: var(--hld-font-ui);
     white-space: nowrap;
   }
@@ -780,6 +783,18 @@ a.cube:focus-visible {
 .unit-title-cubes {
   margin-top: 14px;
 }
+/* Plain cubes on touch layouts, linked cubes on laptops until the top-bar strip takes over at 1520px. */
+.unit-title-cubes.cubes-pointer {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .unit-title-cubes.cubes-touch {
+    display: none;
+  }
+  .unit-title-cubes.cubes-pointer {
+    display: inline-flex;
+  }
+}
 
 .page-body > div > :first-child {
   margin-top: 1.2em;
@@ -810,7 +825,6 @@ a.cube:focus-visible {
   font-weight: 650;
   line-height: 1.25;
   text-align: center;
-  overflow-wrap: break-word;
   color: var(--hld-text);
 }
 .head.focus span {
@@ -1541,7 +1555,8 @@ a.status-row.current {
   }
 }
 @media (min-width: 1520px) {
-  .unit-title-cubes {
+  .unit-title-cubes,
+  .unit-title-cubes.cubes-pointer {
     display: none;
   }
 }
