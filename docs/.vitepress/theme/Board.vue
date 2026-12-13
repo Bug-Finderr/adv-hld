@@ -1,43 +1,24 @@
 <script setup lang="ts">
-// A frame from the lecture whiteboard, with the moment it appeared in the recording.
+// A frame from the lecture whiteboard. Click opens it full size; Esc or a click outside closes it.
+import { ref } from 'vue'
 import { withBase } from 'vitepress'
 
 defineProps<{ src: string; at: string; caption: string }>()
+const dlg = ref<HTMLDialogElement>()
+// closedby="any" handles outside clicks where supported; this covers browsers without it.
+const outside = (e: MouseEvent) => e.target === dlg.value && dlg.value?.close()
 </script>
 
 <template>
   <figure class="board">
-    <a :href="withBase(src)" target="_blank" rel="noopener">
+    <button type="button" class="board-open" @click="dlg?.showModal()">
       <img :src="withBase(src)" :alt="caption" loading="lazy" />
-    </a>
-    <figcaption>
-      <span class="at">Board · {{ at }}</span>
-      {{ caption }}
-    </figcaption>
+      <span class="board-zoom">Open full size</span>
+    </button>
+    <figcaption><span class="board-at">Board · {{ at }}</span> {{ caption }}</figcaption>
+    <dialog ref="dlg" class="board-dialog" closedby="any" :aria-label="caption" @click="outside">
+      <img :src="withBase(src)" :alt="caption" />
+      <form method="dialog"><button class="board-close">Close</button></form>
+    </dialog>
   </figure>
 </template>
-
-<style scoped>
-.board {
-  margin: 20px 0;
-}
-.board img {
-  width: 100%;
-  border-radius: 10px;
-  border: 1px solid var(--vp-c-divider);
-  background: #000;
-}
-.board figcaption {
-  margin-top: 8px;
-  font-size: 14px;
-  color: var(--vp-c-text-2);
-}
-.at {
-  margin-right: 8px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--vp-c-default-soft);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-}
-</style>
