@@ -6,7 +6,7 @@ outline: [2, 2]
 
 # Basics you need first
 
-Bridge page, read before Session 1 · about 15 minutes
+Bridge page, read before Network fundamentals · about 15 minutes
 
 **You'll be able to**
 
@@ -16,27 +16,27 @@ Bridge page, read before Session 1 · about 15 minutes
 - Quote rough speeds for RAM, SSD, disk and network, and use them to explain design choices.
 - Estimate requests per second and storage for an app from nothing but a user count.
 
-**Where this fits.** The course assumes a handful of words that nobody stops to define. This page defines them with one running example, Bitebuddy (a food delivery app), so that [Session 1: Network fundamentals](./sessions/01-network-fundamentals) reads smoothly.
+**Where this fits.** The course assumes a handful of words that nobody stops to define. This page defines them with one running example, a food delivery app, so that [Network fundamentals](/sessions/network-fundamentals/), the first session, reads smoothly.
 
 ## What happens when you tap "Place order"?
 
-You open Bitebuddy, pick two chicken biryanis from Paradise Kitchen and tap **Place order**. Two seconds later the app says "Order confirmed", and a tablet in the restaurant's kitchen beeps.
+You open a food delivery app, pick two chicken biryanis from Paradise Kitchen and tap **Place order**. Two seconds later the app says "Order confirmed", and a tablet in the restaurant's kitchen beeps.
 
 **Predict first:** did your phone send the order straight to the restaurant's tablet?
 
-No. Your phone has never heard of that tablet. Both of them talk only to Bitebuddy's **server**.
+No. Your phone has never heard of that tablet. Both of them talk only to the app's **server**.
 
-- A **client** is a program that asks for something. The Bitebuddy app on your phone is a client. So is a web browser.
-- A **server** is a program that waits for questions and answers them. The word also means the computer it runs on. Bitebuddy's server knows the menus, the prices, and every order.
+- A **client** is a program that asks for something. The delivery app on your phone is a client. So is a web browser.
+- A **server** is a program that waits for questions and answers them. The word also means the computer it runs on. The app's server knows the menus, the prices, and every order.
 - A **request** is the message a client sends: "create an order: 2 chicken biryanis from restaurant 42".
 - A **response** is the server's answer: "order 9817 confirmed, arriving in 35 minutes", or an error.
 
-**A client asks and a server answers: every exchange starts with a request from the client and ends with a response from the server.** The server never starts the conversation.
+**A client asks and a server answers: in plain HTTP, every exchange starts with a request from the client and ends with a response from the server.** The server never starts the conversation.
 
 ```mermaid
 sequenceDiagram
   participant P as Your phone
-  participant S as Bitebuddy server
+  participant S as App server
   participant T as Restaurant tablet
   P->>S: Request: create order, 2 biryanis, restaurant 42
   S->>S: Check menu, price, availability
@@ -57,27 +57,25 @@ POST /orders
 {"orderId": 9817, "eta": "35 min"}
 ```
 
-`POST /orders` means "create something in the orders collection". `201` is a status code meaning "created". You'll also see `200` (OK), `404` (not found) and `500` (the server broke). [Session 2](./sessions/02-application-layer) covers HTTP properly.
+`POST /orders` means "create something in the orders collection". `201` is a status code meaning "created". You'll also see `200` (OK), `404` (not found) and `500` (the server broke). [Application layer protocols](/sessions/application-layer/) covers HTTP properly.
 
-::: details Check yourself: Bitebuddy's server asks a payment company to charge your card. Is the server a client or a server in that exchange?
+::: details Check yourself: the app's server asks a payment company to charge your card. Is the server a client or a server in that exchange?
 A client. Roles belong to the exchange, not the machine. Whoever sends the request is the client for that exchange.
 :::
 
-::: details Check yourself: what happens if Bitebuddy's server is down?
+::: details Check yourself: what happens if the app's server is down?
 Nothing works. Phones and tablets never talk to each other directly, so no order can go anywhere, even though every phone and tablet is fine.
 :::
 
-<Done id="basics-u1" />
-
 ## What is actually running on that server?
 
-At 8 pm, peak dinner time, an engineer restarts Bitebuddy's server to ship a bug fix. The restart takes 10 seconds. Suppose the server program kept the evening's orders in a list in its own memory.
+At 8 pm, peak dinner time, an engineer restarts the app's server to ship a bug fix. The restart takes 10 seconds. Suppose the server program kept the evening's orders in a list in its own memory.
 
 **Predict first:** after the restart, how many of tonight's orders does the server still know about?
 
 Zero. To see why, you need two more words.
 
-**A process is a running program.** When the operating system starts a program, it loads the code into RAM, gives the process its own private chunk of memory, and hands it slices of CPU time. One machine runs many processes at once: Bitebuddy's app, a database, a log collector. Each process's memory is private to it, and **when a process stops, its memory is wiped.** A crash, a restart or a power cut all count.
+**A process is a running program.** When the operating system starts a program, it loads the code into RAM, gives the process its own private chunk of memory, and hands it slices of CPU time. One machine runs many processes at once: the delivery app's code, a database, a log collector. Each process's memory is private to it, and **when a process stops, its memory is wiped.** A crash, a restart or a power cut all count.
 
 **A database is a program whose job is to not forget.** It writes data to disk so it survives restarts, and answers questions about it: "save this order", "give me every order for restaurant 42 today". A relational database (PostgreSQL, MySQL) stores data in tables, like a spreadsheet with strict columns:
 
@@ -99,7 +97,7 @@ flowchart LR
 
 The database often runs on its own machine, and the app talks to it over the network. The idea is the same.
 
-This split is what lets Bitebuddy grow. **Because the app process keeps no data, you can run ten identical copies of it** and send each request to any of them. The database is harder to copy, because every copy must agree on what the data is. Most of this course is about that difficulty.
+This split is what lets the app grow. **Because the app process keeps no data, you can run ten identical copies of it** and send each request to any of them. The database is harder to copy, because every copy must agree on what the data is. Most of this course is about that difficulty.
 
 ::: details Check yourself: can one process read another process's variables directly?
 No. The operating system keeps each process's memory private. Processes cooperate by sending each other messages, often over the network, even on the same machine.
@@ -113,11 +111,9 @@ The app process. It sends the request; the database answers. Same rule as the pa
 Copies of the app hold no data, so any copy can handle any request. Copies of a database each hold data, and if one accepts an order the others haven't seen, they disagree about what's true.
 :::
 
-<Done id="basics-u2" />
-
 ## Why does a fast server still feel slow?
 
-Bitebuddy's servers sit in a datacenter (a building full of servers) in the US and handle 5,000 requests a second without trouble. Yet a customer in Chennai complains that the menu takes a full second to load.
+The app's servers sit in a datacenter (a building full of servers) in the US and handle 5,000 requests a second without trouble. Yet a customer in Chennai complains that the menu takes a full second to load.
 
 **Predict first:** the team goes from one server to four. Does the Chennai customer's menu load faster?
 
@@ -141,7 +137,7 @@ flowchart LR
   C2["Phone in Chennai"] -->|"~250 ms round trip"| G["4 servers in the US"]
 ```
 
-Four servers serve four times as many customers. The trip to the US still takes about 250 ms there and back. Chennai is about 14,000 km from the US East Coast, and signals in fibre travel at roughly 200,000 km per second, so physics alone sets a floor of about 140 ms for the round trip. Real cable routes are longer and pass through many routers, so about 200 to 250 ms in practice. If the menu screen needs four requests one after another, that's about a second, however many servers you add. The fix for latency is to cut the distance (put servers or copies of the data in India) or cut the number of round trips.
+Four servers serve four times as many customers. The trip to the US still takes about 250 ms there and back. Chennai is about 13,800 km from the US East Coast, and signals in fibre travel at roughly 200,000 km per second, so physics alone sets a floor of about 140 ms for the round trip. Real cable routes are longer and pass through many routers, so about 200 to 250 ms in practice. If the menu screen needs four requests one after another, that's about a second, however many servers you add. The fix for latency is to cut the distance (put servers or copies of the data in India) or cut the number of round trips.
 
 **Worked example.** One worker inside a server handles one request at a time, and each request takes 50 ms.
 
@@ -158,8 +154,6 @@ Four servers serve four times as many customers. The trip to the US still takes 
 ::: details Check yourself: each request takes 200 ms and a server has 50 workers. What is its maximum throughput?
 Each worker does 1,000 ÷ 200 = 5 req/s, so 50 × 5 = 250 req/s. Send it 400 req/s and the queue grows until requests time out.
 :::
-
-<Done id="basics-u3" />
 
 ## Why keep the menu in RAM?
 
@@ -202,7 +196,7 @@ Each step to the right is roughly 5 to 1,000 times slower than the one before.
 - From SSD: 20 × 100 µs = 2 ms.
 - From a hard disk: 20 × 10 ms = 200 ms, which the customer can feel.
 
-That gap is why databases keep recently used data in RAM, and why apps add a **cache**: a fast in-memory copy of data that is read often. [Session 5](./sessions/05-caching-sharding) is about caches.
+That gap is why databases keep recently used data in RAM, and why apps add a **cache**: a fast copy of data that is read often, usually kept in memory. [Caching and sharding](/sessions/caching-sharding/) is about caches.
 
 ::: warning These are orders of magnitude, not exact figures
 The classic table these come from dates from around 2012. Hardware has improved since (a fast NVMe SSD can read in tens of µs), but the gaps between the tiers have stayed huge. Memorise the power of ten, not the digits.
@@ -220,13 +214,11 @@ RAM is wiped on a crash or power cut, it is much smaller, and it costs many time
 Only the copy. The app rebuilds it from the database, which still has the real data on disk. That's the process rule from earlier: process memory is temporary, so only put things there you can rebuild.
 :::
 
-<Done id="basics-u4" />
+## How many servers does a delivery app need?
 
-## How many servers does Bitebuddy need?
+A delivery app is launching across India. Your manager asks: how many servers, and how much storage? You have no data and five minutes.
 
-Bitebuddy is launching across India. Your manager asks: how many servers, and how much storage? You have no data and five minutes.
-
-**Predict first:** 10 million people use Bitebuddy each day. On average, how many requests per second reach the servers? 100, 3,000, or 100,000?
+**Predict first:** 10 million people use the app each day. On average, how many requests per second reach the servers? 100, 3,000, or 100,000?
 
 You can get close with a **back-of-the-envelope estimate**: round every number hard, work in powers of ten, and write each assumption down. The goal is the right order of magnitude, not the exact figure.
 
@@ -274,8 +266,6 @@ The estimate just told you something you didn't know. **Aim for the right power 
 Each worker handles 1,000 ÷ 100 = 10 req/s, so you need 10,000 ÷ 10 = 1,000 workers busy at the same time, about 100 per server across 10 servers. Same arithmetic as the 50 ms worker in the latency unit.
 :::
 
-<Done id="basics-u5" />
-
 ## Interview angle
 
 Most system design interviews expect a two-minute estimate right after you clarify the requirements: users, then requests per second, then peak, then storage and bandwidth. Say each assumption out loud, round hard, and then use the result to justify a choice ("orders fit on one database; location pings need something built for heavy writes").
@@ -294,7 +284,7 @@ Peak goes from 10,000 to 100,000 req/s. App servers are easy: they hold no data,
 
 ## Go deeper
 
-- [How the web works (MDN)](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works): a short, plain walk through clients, servers, DNS and HTTP. Good before Session 1.
+- [How the web works (MDN)](https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works): a short, plain walk through clients, servers, DNS and HTTP. Good before Network fundamentals.
 - [Latency numbers every programmer should know](https://gist.github.com/jboner/2841832): the classic table behind the RAM and disk unit, with the original sources.
 - [Interactive latency numbers](https://colin-scott.github.io/personal_website/research/interactive_latency.html): the same numbers with a year slider, so you can see which ones improved since 1990 and which didn't.
 - [The System Design Primer](https://github.com/donnemartin/system-design-primer): free and widely used; its sections on back-of-the-envelope calculations and the powers of two table extend the last unit.
@@ -305,7 +295,7 @@ Peak goes from 10,000 to 100,000 req/s. App servers are easy: they hold no data,
 |---|---|
 | Client | The program that sends a request. A role in one exchange, not a kind of machine. |
 | Server | The program (and machine) that waits for requests and answers them. |
-| Request / response | One question from a client, one answer from the server. The client always starts. |
+| Request / response | One question from a client, one answer from the server. In plain HTTP the client always starts. |
 | Process | A running program with private memory. Its memory is wiped when it stops. |
 | Database | The process whose job is to keep data safe on disk and answer queries about it. |
 | Latency | How long one request takes. Fixed by shorter distance and fewer round trips. |

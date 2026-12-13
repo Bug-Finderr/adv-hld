@@ -1,412 +1,859 @@
 ---
 title: Interview bank
-description: System design interview questions with model answers, grouped by topic and linked to the session that teaches each one, plus cross-session design prompts.
+description: System design interview questions with model answers, grouped by topic and linked to the unit that teaches each one, plus design prompts that need several sessions at once.
 outline: [2, 2]
 ---
 
 # Interview bank
 
-Questions from the interview and exam sections of Sessions 1 to 7, grouped by topic. Say your answer out loud first, then open the model answer. Each topic links to the session that builds the idea from scratch. Sessions 8 to 13 are not held yet, so they are not here.
+Every question from the sessions' Interview angle pages, grouped by topic, with quick numbers to check yourself on. Say your answer out loud first, then open the model answer. Each answer ends with the unit that teaches the idea from scratch.
+
+The answers here are the short version. Each session's Interview angle page has the long one: [Network fundamentals](/sessions/network-fundamentals/interview), [Application layer protocols](/sessions/application-layer/interview), [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/interview), [Caching and sharding](/sessions/caching-sharding/interview), [Replication, CAP and quorums](/sessions/replication-cap-quorums/interview) and [Case study: video streaming](/sessions/video-streaming/interview).
 
 The last section has design prompts that need ideas from several sessions at once. Those are closest to a real interview.
 
-## Networking and the request path
+## Say these before you're asked
 
-Source: [Session 1](./sessions/01-network-fundamentals#interview-angle), [Session 2](./sessions/02-application-layer#interview-angle).
+- **Round trips:** how many the first request costs, and how you avoid paying them again.
+- **Lost replies:** which requests are safe to retry, and which need a request ID the server checks.
+- **Who the server sees:** usually a router's public address, shared by many people.
+- **Transport:** TCP when every byte matters, UDP when late data is useless, QUIC under HTTP/3.
+- **Where each key lives:** how a key finds its machine, and what happens when that machine dies.
+- **Caches:** where you cache, how each copy stays fresh, and which hot keys could stampede.
+- **Shard key:** the main requests first, then the key, tested against the four properties.
+- **What "saved" means:** how many copies hold a write before the user hears "done".
+- **Consistency per API:** which reads may be stale, which actions must be decided on one copy, and where the waiting sits on a normal day.
+- **What each fix breaks.** Every design choice brings a new problem; name the one you're accepting.
 
-::: details "Walk me through what happens when a customer taps Place order."
-The app resolves `api.bitebuddy.com` with DNS, opens a TCP connection to port 443 (three-way handshake), does the TLS handshake, then sends the HTTP POST. The OS cuts it into segments, IP routes packets hop by hop with MACs rewritten at each router, and the customer's router NATs the source to a public IP and port. The server's kernel reassembles the byte stream, the web server parses the request by Content-Length and sends the response back over the same connection, though its packets may take a different route.
+## The request path
 
-Session: [Session 1](./sessions/01-network-fundamentals#interview-angle).
+::: details "What happens when you type a URL and press Enter?"
+**Find the address, open a secure connection, send the request hop by hop, then fetch everything the page names. Say what each step costs in round trips and which steps a cache can skip.**
+
+- **Address:** the browser checks its own cache and usually the operating system's, then asks a resolver. On a miss the resolver asks a root server, which refers it to the `.com` servers, which refer it to the site's authoritative servers. Cached referrals usually skip the first two trips.
+- **Connection:** the kernel runs TCP's three-way handshake (one round trip), then the TLS 1.3 handshake (one more). HTTP/3 over QUIC does both in one.
+- **On the wire:** the kernel cuts the request into segments of at most 1,460 data bytes on a 1,500-byte link and numbers every byte. Routers pass each packet along hop by hop toward the destination address. The home or hostel router swaps the private source address and port for its public ones (NAT).
+- **At the server:** the kernel puts the bytes back in order, and the web server finds where the request ends by HTTP's framing, from Content-Length when there is a body. The reply is a separate journey, possibly by another route, back through the same NAT row.
+- **The page:** the HTML names the CSS, scripts and images. Over HTTP/2 or HTTP/3, files from one server share one connection.
+- **The numbers:** with a 250 ms round trip and 20 ms of server work, a fresh HTTPS connection takes about 770 ms to the response, a reused one about 270 ms.
+
+Read: [Network fundamentals](/sessions/network-fundamentals/) follows this request unit by unit, from [What is the journey of a request from your laptop to a server?](/sessions/network-fundamentals/03-request-journey) to [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip); [How does a resolver find amazon.com's address?](/sessions/application-layer/04-dns-hierarchy) and [How does HTTP/2 send a whole page over one connection?](/sessions/application-layer/07-http2-one-connection) in Application layer protocols.
 :::
 
-::: details "Walk me through what happens when a user types bitebuddy.in."
-Browser, OS and router caches; then the recursive resolver's cache; on a miss, the resolver asks a root server (referral to .in), the .in TLD server (referral to our name servers), and our authoritative server, which can return the nearest region's IP. Then TCP and TLS handshakes, then HTTP requests for the page and its assets.
+::: details "Why is a user's first request noticeably slower than the next ones?"
+**The first request pays for setting up the connection; later ones reuse it.**
 
-Session: [Session 2](./sessions/02-application-layer#interview-angle).
+- One round trip for TCP and one for TLS 1.3 before the request can leave. At 250 ms per round trip that is 500 ms no server code can touch.
+- Fresh HTTPS takes about 770 ms, a reused connection about 270 ms. Halving the server's 20 ms of work saves 10 ms.
+- Fixes: keep connections open and pool them, serve from a region or CDN edge near the users, and merge chatty sequences of calls into one. HTTP/3 merges the transport and TLS handshakes.
+
+Read: [What does "connection established" actually mean?](/sessions/network-fundamentals/08-connection-state) and [What is the journey of a request from your laptop to a server?](/sessions/network-fundamentals/03-request-journey) in Network fundamentals; [How does QUIC start faster and survive a network switch?](/sessions/application-layer/09-quic-setup-migration) in Application layer protocols.
 :::
 
-::: details "Why is a user's first request noticeably slower than later ones?"
-A fresh connection pays for setup: one round trip for TCP and one for TLS 1.3 before the request goes. At 200 ms round trip that is 400 ms of overhead. Reusing connections (keep-alive, connection pools) and serving from a region near users are the fixes.
+::: details "A payment request times out. Should the client retry?"
+**Only if the server can recognise the retry as the same payment.**
 
-Session: [Session 1](./sessions/01-network-fundamentals#interview-angle).
-:::
+- A timeout looks the same whether the request never arrived or the server debited and the reply was lost. Retrying blindly can charge twice; giving up can lose a payment.
+- TCP doesn't help: its acknowledgements say the server's kernel got the bytes, not that the payment happened. The duplicate comes from the app sending a second request.
+- The fix: the app creates one request ID per payment, not per attempt. In one transaction the server inserts the ID into a unique column, debits and stores the result. A repeat gets the stored result back; a reused ID with different details is rejected.
+- Scale the protection to the cost: a duplicate comment is a nuisance, a duplicate payment is a loss.
 
-::: details "You rate-limit by IP and a university complains that nobody can order. Why?"
-Thousands of students share a few public IPs through NAT, so per-IP limits treat them as one client. Limit per authenticated user or API key, and keep IP limits loose as a last line against abuse.
-
-Session: [Session 1](./sessions/01-network-fundamentals#interview-angle).
+Read: [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
 :::
 
 ::: details "Where do L4 and L7 load balancers differ?"
-L4 sees only IPs and ports, so it is fast and protocol-agnostic but cannot route by URL. L7 reads HTTP, so it can route /payments and /menu differently, but must decrypt TLS to do it.
+**Whether the choice of server depends on what the application said.**
 
-Session: [Session 1](./sessions/01-network-fundamentals#interview-angle). Session 8 will cover both in depth.
+- **L7** reads the request: path, headers, cookies. It ends the client's TCP connection, decrypts TLS and sends the request on over its own connection. That is how it sends `/payments` and `/search` to different servers.
+- **L4** picks a server for each connection without reading the request. It is not limited to addresses and ports: AWS's Network Load Balancer hashes the protocol, both addresses, both ports and the TCP sequence number.
+- **The trade:** L7 can route by content and retry per request, but holds the certificates and does more work. L4 is cheaper, works for any protocol and can leave TLS to the servers.
+
+Read: [What is the journey of a request from your laptop to a server?](/sessions/network-fundamentals/03-request-journey) in Network fundamentals.
 :::
 
-::: details "Constraints changed: delivery partners on patchy mobile data keep failing to upload proof-of-delivery photos. What do you do?"
-Expect lost packets, dropped connections, and IPs that change as phones move between towers. Upload in small resumable chunks, retry with an idempotency key so a resent chunk is not stored twice, and consider HTTP/3: it runs over QUIC on UDP, avoids one lost packet blocking the whole connection, and can survive the phone's IP changing.
+::: details "What does your server know about where a request came from?"
+**The address and port of the last translating router, not the device.**
 
-Session: [Session 1](./sessions/01-network-fundamentals#interview-angle).
+- A home, hostel or office router rewrites each connection's private source to its public address and a port it picks. A whole hostel or campus can arrive as one IP, and mobile carriers often add their own NAT.
+- One user can also change address mid-session, as a phone moves from Wi-Fi to mobile data.
+- So don't identify users, sessions or abuse by IP alone. Limit by account or API key, and keep per-IP limits loose, as a backstop against floods.
+
+Read: [Why is your laptop's IP not the one websites see?](/sessions/network-fundamentals/09-private-addresses) and [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip) in Network fundamentals; [How does QUIC start faster and survive a network switch?](/sessions/application-layer/09-quic-setup-migration) in Application layer protocols.
 :::
 
-::: details "Why do video calls use UDP? TCP has a slow handshake, right?"
-The handshake is one round trip, once. The real problem is TCP's reliability: a lost packet holds every later packet until it is resent, so the video freezes, and the resent frame is too late to show anyway. UDP delivers what arrives and the call skips a frame instead.
+::: details "Users on one network say small requests work but large uploads hang. What do you suspect?"
+**A path MTU black hole: a smaller link drops full-size packets, and the warning never arrives.**
 
-Session: [Session 2](./sessions/02-application-layer#interview-angle).
+- The handshake and small requests travel in small packets and get through. Full-size segments go out with Don't Fragment set. A router before a smaller link, often a VPN or tunnel, drops them and sends an ICMP "fragmentation needed" that a firewall throws away, so the sender keeps resending the same size.
+- Test it: ping with Don't Fragment set and a payload that makes exactly 1,500 bytes (1,472 + 8 + 20), and shrink it until it passes.
+- Fix it: let that ICMP message through, clamp the MSS at the tunnel so segments start small enough, or turn on probing (`tcp_mtu_probing` on Linux).
+
+Read: [How does a packet find a server it has never heard of?](/sessions/network-fundamentals/06-hop-by-hop) in Network fundamentals.
 :::
 
-::: details "HTTP/2 multiplexes requests. Why did anyone need HTTP/3?"
-HTTP/2 removed blocking at the HTTP level but put every stream on one TCP connection, and TCP delivers bytes strictly in order. One lost segment stalls all streams. HTTP/3 runs over QUIC on UDP, which orders data per stream, so a loss stalls only the streams that had bytes in the lost packet. It also gets faster setup and can survive network changes.
+::: details Twist: "Now the uploads come from phones that switch between Wi-Fi and mobile data mid-upload."
+**Expect the connection to die, and make the upload resumable and its retries harmless.**
 
-Session: [Session 2](./sessions/02-application-layer#interview-angle).
-:::
+- A new network means a new address, and usually a new NAT row. A TCP connection is named by its four values, so packets from the new address match nothing at the server.
+- Resume, don't restart: split the file into chunks under one upload ID. The client asks which chunks the server already has, then sends the rest on a new connection.
+- A chunk resent after a lost reply must be stored once, keyed by upload ID and chunk number. Smaller chunks lose less work on a drop but cost more requests.
+- Or move the connection: HTTP/3 runs over QUIC, whose connections can survive an address change.
 
-::: details "On a mobile network losing 2% of packets, can HTTP/1.1 with 6 connections beat HTTP/2 with 1 connection?"
-Yes. Over HTTP/2, every loss stalls all streams on the single TCP connection. Over six HTTP/1.1 connections, a loss stalls only the one connection it happened on while the other five keep delivering.
-
-Session: [Session 2](./sessions/02-application-layer#exam-and-assignment-prep).
-:::
-
-::: details "Which belongs in QUIC 0-RTT data: GET /restaurants/42/menu or POST /payments?"
-Only the GET. 0-RTT data can be replayed by an attacker. Repeating a menu fetch is harmless, repeating a payment is not.
-
-Session: [Session 2](./sessions/02-application-layer#exam-and-assignment-prep).
-:::
-
-::: details "Is a WebSocket peer-to-peer? How would you scale chat to a million riders?"
-No, it is client to server, and messages are relayed by the server. Each server holds many long-lived connections, so you need a registry of which server holds each user's connection, and a message bus to pass messages between servers. If the recipient is offline, store the message and send a push notification.
-
-Session: [Session 2](./sessions/02-application-layer#interview-angle).
-:::
-
-::: details "The constraints changed: your Mumbai region goes down, and your geo DNS records have a 24-hour TTL. What happens?"
-Resolvers that cached the Mumbai IP keep sending users there for up to a day, so western India sees an outage even though Delhi and Bengaluru are healthy. Fix: short TTLs (like 60 seconds) on routing records, health checks so DNS stops handing out dead regions, and a load balancer or anycast layer in front that can fail over without waiting for caches.
-
-Session: [Session 2](./sessions/02-application-layer#interview-angle).
+Read: [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice), [What does "connection established" actually mean?](/sessions/network-fundamentals/08-connection-state) and [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip) in Network fundamentals; [How does QUIC start faster and survive a network switch?](/sessions/application-layer/09-quic-setup-migration) in Application layer protocols; [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline) in Case study: video streaming.
 :::
 
 **Quick numbers**
 
-::: details A 4,500-byte request goes over TCP with MSS 1,460. What are the segment payload sizes?
-1,460, 1,460, 1,460 and 120.
+::: details A page makes three calls to a US server, one after another: 250 ms round trip and 20 ms of server work each. Which saves more: cutting each call's work to 5 ms, or merging the three into one call that does 60 ms of work?
+Merging, by far. Today: 3 × 270 = 810 ms. The rewrite: 3 × 255 = 765 ms, saving 45 ms. Merging: one round trip plus 60 ms of work, 310 ms, saving 500 ms. The network trip dominates, so cut trips first.
 
-Session: [Session 1](./sessions/01-network-fundamentals#exam-and-assignment-prep).
+Read: [What is the journey of a request from your laptop to a server?](/sessions/network-fundamentals/03-request-journey) in Network fundamentals.
 :::
 
-::: details A segment carries 1,000 data bytes over Ethernet II with no options. What are the IP packet and frame sizes?
-IP packet: 1,000 + 20 + 20 = 1,040. Frame: 1,040 + 14 + 4 = 1,058.
+::: details A 6,000-byte request goes out with MSS 1,460, no options, first byte numbered 51. How many segments, how big is the last one, and what is its sequence number?
+Five. Four full segments carry 5,840 bytes, so the last carries 160. Segments start at 51, 1,511, 2,971, 4,431 and 5,891, so the last one's sequence number is 5,891.
 
-Session: [Session 1](./sessions/01-network-fundamentals#exam-and-assignment-prep).
+Read: [Why does your request get cut into pieces?](/sessions/network-fundamentals/04-cut-into-pieces) in Network fundamentals.
 :::
 
-::: details A receiver has bytes 1 to 2,000 and 3,001 to 4,000. What acknowledgement number does it send?
-2,001. Cumulative ACKs name the first missing byte. Bytes 3,001 to 4,000 wait in the buffer.
+::: details A campus network is 172.16.16.0 with mask 255.255.240.0. Are 172.16.31.200 and 172.16.32.5 on it, and how many usable addresses does it have?
+240 keeps the top 4 bits of the third octet. 31 becomes 16, so 172.16.31.200 is on the network; 32 stays 32, so 172.16.32.5 is not. The mask leaves 12 host bits: 2¹² − 2 = 4,094 usable addresses, from 172.16.16.1 to 172.16.31.254.
 
-Session: [Session 1](./sessions/01-network-fundamentals#exam-and-assignment-prep).
+Read: [Why is your laptop's IP not the one websites see?](/sessions/network-fundamentals/09-private-addresses) in Network fundamentals.
 :::
 
-::: details A network uses mask 255.255.255.192. How many usable host addresses?
-192 is 11000000, so 6 host bits: 2^6 - 2 = 62.
+## Transport, HTTP and DNS
 
-Session: [Session 1](./sessions/01-network-fundamentals#exam-and-assignment-prep).
+::: details "Video calls use UDP because TCP's handshake is slow, right?"
+**No. The handshake is one round trip, once. TCP's real cost is the wait after every loss.**
+
+- The handshake runs before the call starts: about 100 ms against a 45-minute call.
+- On TCP, one lost packet holds every later packet until the resend arrives. That takes at least a round trip, and 200 ms or more on Linux if the retransmission timer has to fire. The picture freezes, then jumps, and a faster connection doesn't shorten the wait.
+- UDP hands the app whatever arrives. The call app hides the gap or asks for a fresh full frame, and it has to pace its own sending, because UDP has no congestion control.
+- A classic WebSocket runs on TCP and brings the same problem, which is why calls send their media over UDP with WebRTC.
+
+Read: [Why does one lost packet freeze a video call?](/sessions/application-layer/02-video-call-freeze) in Application layer protocols; [Why can't a video call run over a WebSocket?](/sessions/scaling-consistent-hashing/01-video-over-websocket) in WebRTC, scaling and consistent hashing.
 :::
 
-::: details The server's ISN is 30,000 and it sends responses of 500, 1,200 and 300 bytes. What is the third response's first sequence number, and what ACK does the client send at the end?
-The first data byte is 30,001, so the responses start at 30,001, 30,501 and 31,701. The client's ACK is 31,701 + 300 = 32,001.
+::: details "HTTP/2 already multiplexes. Why did anyone need HTTP/3?"
+**HTTP/2 removed HTTP's response queue but kept TCP's byte order, so one lost segment holds up every stream behind it.**
 
-Session: [Session 2](./sessions/02-application-layer#exam-and-assignment-prep).
+- **HTTP/1.1:** on one connection, responses leave in request order, so one slow response holds up the rest (head-of-line blocking at the application layer).
+- **HTTP/2:** frames of many streams interleave on one connection, and a ready response goes first. But TCP sees one byte stream, so a lost segment traps the later bytes of every stream (head-of-line blocking at the transport layer). On a lossy mobile link, six HTTP/1.1 connections can beat it.
+- **HTTP/3:** runs on QUIC over UDP. QUIC keeps order within each stream only, so a loss delays just the streams that had bytes in the lost packet.
+- **Still shared:** congestion control slows the whole connection after a loss. Bonuses: one round trip to set up instead of two, and a connection that can survive a network switch. Keep HTTP/2 over TCP as the fallback where UDP is blocked.
+
+Read: [Why does one slow file hold up a whole page on HTTP/1.1?](/sessions/application-layer/06-http1-blocking), [How does HTTP/2 send a whole page over one connection?](/sessions/application-layer/07-http2-one-connection), [How does HTTP/3 stop one lost packet from stalling every stream?](/sessions/application-layer/08-http3-streams) and [How does QUIC start faster and survive a network switch?](/sessions/application-layer/09-quic-setup-migration) in Application layer protocols.
 :::
 
-::: details Bitebuddy's geo DNS TTL is 3,600 s. Mumbai fails at 9:00 and DNS stops returning its IP at 9:01. Until roughly when can users still be sent there?
-Until about 10:01. A resolver that cached the IP just before 9:01 may keep using it for the full hour. Short TTLs shrink the window.
+::: details "Users say the app is slow. Will moving to HTTP/3 fix it?"
+**Only if the wait is the network's. Find out which kind of wait it is before choosing a protocol.**
 
-Session: [Session 2](./sessions/02-application-layer#exam-and-assignment-prep).
+- Measure first. DevTools' Network panel shows each request's time setting up the connection, waiting for the first byte and downloading.
+- A wait for the first byte well beyond one round trip, on a clean network, is usually the server's own work, such as a slow query. No protocol speeds that up. A cache, a faster query, or a page that shows its frame first and loads the slow part separately does.
+- HTTP/3 helps with setup round trips on short or repeated visits, with losses on mobile networks, and with connections that survive a network switch.
+
+Read: [Why does one slow file hold up a whole page on HTTP/1.1?](/sessions/application-layer/06-http1-blocking) and [How does HTTP/3 stop one lost packet from stalling every stream?](/sessions/application-layer/08-http3-streams) in Application layer protocols.
 :::
 
-## Real-time media and partitioned state
+::: details "How would you send users to their nearest region? Do you still need load balancers?"
+**DNS can pick a region for each lookup. It can't balance connections inside a region.**
 
-Source: [Session 4](./sessions/04-hld-fundamentals-2#interview-angle).
+- A DNS host such as Route 53 answers each resolver with a chosen region, the nearest or the lowest-latency one. Health checks stop it handing out a failed region while a healthy one remains.
+- It sees the resolver's location unless the resolver passes on the user's subnet (EDNS Client Subnet). Answers are cached for their TTL, so a failover reaches users only as copies expire, and some clients keep answers longer.
+- So each region still needs load balancers to spread connections across its servers and drop a dead one within seconds. A short TTL such as 60 seconds trades more lookups for faster failover.
+
+Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) and [Where does the browser look for amazon.com's address first?](/sessions/application-layer/03-dns-caches) in Application layer protocols; [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing.
+:::
+
+**Quick numbers**
+
+::: details Four segments start at 3 (100 bytes), 103 (150 bytes), 253 (50 bytes) and 303 (100 bytes). 103 and 303 are lost; 3 and then 253 arrive. What ACK follows 253's arrival, 103's resend and 303's resend?
+ACK 103 after 253, sent at once because it arrived out of order. After the resent 103 the receiver holds 3 to 302 with no gap, so the ACK jumps to 303. After the resent 303: ACK 403. An ACK names the first missing byte, not the end of what has arrived.
+
+Read: [How does the receiver know which bytes went missing?](/sessions/application-layer/01-missing-bytes) in Application layer protocols.
+:::
+
+::: details You move a site to a new server at noon. Its address record has a TTL of 3,600 seconds. Why do some users still reach the old server at 12:40, and what should you have done the day before?
+A resolver that looked the name up at 11:59 may serve the old address until about 12:59. The day before, lower the TTL to something like 60 seconds, at least one old TTL ahead of the move, and raise it again afterwards. Keep the old server running until the old TTL has passed, because some clients hold answers longer.
+
+Read: [Where does the browser look for amazon.com's address first?](/sessions/application-layer/03-dns-caches) in Application layer protocols.
+:::
+
+::: details Your Mumbai site dies at 14:00. Health checks mark it unhealthy at 14:01, and the record's TTL is 300 seconds. When have users moved to another site?
+New lookups get another site from 14:01. A resolver that fetched Mumbai's address just before then keeps serving it until about 14:06, so users behind resolvers that respect the TTL have moved by then. Some apps and devices hold answers longer, so expect a tail.
+
+Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) in Application layer protocols.
+:::
+
+## Real-time chat and calls
+
+::: details "A chat app should use UDP because it's faster. Agree?"
+**No. Chat needs every byte in order, and its delivery target leaves plenty of room for TCP's repairs.**
+
+- The class's target was 3 to 5 seconds. A message makes two trips of tens to hundreds of milliseconds, and a resend usually adds about one round trip.
+- Over UDP a lost datagram is a lost message, and two swapped messages can say something else. You would end up rebuilding TCP's reliability yourself.
+- It isn't peer to peer either: each phone keeps its own connection to the server, which stores and relays every message. The server must be able to speak first, so each phone opens a WebSocket over TLS (`wss`).
+
+Read: [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols.
+:::
+
+::: details "How does a message reach a phone that is offline, or whose connection just dropped?"
+**Store first, then deliver over whichever path is open, and let the phone catch up by message number.**
+
+- **Store:** the server saves each message under the next number in its conversation and tells the sender "stored" (one grey tick on WhatsApp). The sender's app tags every message with its own ID, so a retry after a lost reply is stored once.
+- **App connected:** push the message down its WebSocket; the recipient's app confirms "delivered" (two ticks).
+- **App not connected:** ask Apple's or Google's push service to notify the phone. That travels over the phone's own connection to the push service, and it is best effort.
+- **Reconnect:** the app says "I have everything up to message 8", and the server sends everything after it. "Read" is a third fact, reported when the person opens the chat.
+
+Read: [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols.
+:::
+
+::: details "Now scale that chat to tens of millions of connected phones."
+**Many servers each hold a slice of the open WebSockets, so you need to know which server holds each phone, and a way to pass messages between servers.**
+
+- Each classic WebSocket is a long-lived TCP connection with buffers on the server, so one server holds a large but limited number. A connection stays on the server it was placed on until it drops, which makes these servers stateful for routing.
+- Keep a registry of which server holds each user's connection. A server writes the entry when a phone connects and keeps it fresh with heartbeats, so entries for dead connections expire.
+- The server that receives a message stores it, looks up the recipient's server and forwards it there, directly or through a publish-subscribe channel. No entry means no connection: send a push.
+- A dropped phone reconnects to whichever server the load balancer picks, updates the registry and catches up from its last message number.
+- Messages must be split across database machines too: see the chat shard key question under shard keys.
+
+Read: [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols; [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing. The registry and message passing are worked through on the [Interview angle](/sessions/application-layer/interview) page of Application layer protocols.
+:::
+
+::: details Twist: "Now your users are commuters: their phones switch between Wi-Fi and mobile data and lose signal in tunnels."
+**Assume every connection will drop, and make reconnecting cheap and safe.**
+
+- A network switch gives the phone a new address, so its TCP connections end, the chat WebSocket included. In a tunnel, push notifications can be dropped: Apple keeps at most one pending notification per app.
+- Catch-up does the real work: reconnect with backoff, send the highest message number held with none missing, receive the gap. The client's own message IDs keep a retried send from being stored twice.
+- For request traffic, HTTP/3 can carry a connection across the switch, because QUIC finds it by connection ID rather than by address and port. Your load balancer must still send the moved packets to the same server, usually by routing on that ID, and some networks block UDP, so keep TCP as the fallback.
+- 0-RTT on reconnect saves a round trip, but only for requests that are safe to repeat: fetching new messages, yes; sending one, no, because early data can be replayed.
+
+Read: [How does QUIC start faster and survive a network switch?](/sessions/application-layer/09-quic-setup-migration) and [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols.
+:::
+
+::: details "Two students on different campuses start a video call. How does it connect, and what if one is behind a strict firewall?"
+**Setup through your server, media peer to peer when ICE finds a direct path, a TURN relay when it doesn't.**
+
+- **Signalling** over the app's own channel, a WebSocket or HTTPS, carries the offer and answer in SDP (codecs, certificate fingerprint) and each phone's candidate addresses.
+- Each phone learns its public address from a **STUN** server. **ICE** pairs host, public and relayed candidates and checks them with STUN requests, which also punch holes through both NATs, then nominates a working pair.
+- A **DTLS** handshake checks the fingerprints, then media flows as encrypted **SRTP** over UDP.
+- If UDP is blocked, or one NAT changes ports per destination while the other filters strictly, the call goes through **TURN**: port 3478 over UDP or TCP, 5349 over TLS, and on some operators 443. Every relayed byte costs you, so place relays near users.
+- If signalling dies mid-call, media keeps flowing, but a phone that switches networks usually needs an ICE restart, which can't happen without signalling.
+
+Read: [Why can't two phones just send each other packets?](/sessions/scaling-consistent-hashing/02-phone-to-phone) and [How does a call find a working path between two phones?](/sessions/scaling-consistent-hashing/03-call-setup) in WebRTC, scaling and consistent hashing.
+:::
+
+::: details "Now the call has 50 people."
+**A mesh can't carry it. Use an SFU.**
+
+- A mesh needs 50 × 49 / 2 = 1,225 connections, and each phone uploads 49 copies of its video: 73.5 Mbps at 1.5 Mbps per camera.
+- With an SFU each phone uploads once, or 2 or 3 qualities with simulcast. The SFU forwards a subset (the active speaker, thumbnails) at qualities each device can take.
+- An MCU mixes everything into one stream per person. Use it only for clients that can take just one stream, such as phone dial-in: it costs heavy server CPU and adds delay.
+- The SFU is now a single point of failure for the room. Say how a room moves to another SFU through signalling, and spread rooms across SFUs, for example by hashing the room ID.
+
+Read: [What happens when ten people join the same call?](/sessions/scaling-consistent-hashing/04-group-calls) and [How does a hash ring keep most users in place?](/sessions/scaling-consistent-hashing/08-hash-ring) in WebRTC, scaling and consistent hashing.
+:::
+
+**Quick numbers**
+
+::: details A five-person call runs as a mesh with 1.5 Mbps per camera. How many connections, and how much does each phone upload? What changes with an SFU?
+5 × 4 / 2 = 10 connections, and each phone uploads 4 × 1.5 = 6 Mbps. With an SFU there are 5 connections and each phone uploads 1.5 Mbps (a bit more with simulcast). The SFU sends up to 5 × 4 = 20 streams, about 30 Mbps for the call.
+
+Read: [What happens when ten people join the same call?](/sessions/scaling-consistent-hashing/04-group-calls) in WebRTC, scaling and consistent hashing.
+:::
+
+## Scaling and the hash ring
+
+::: details "Your one app server is at 90% CPU. Bigger server or more servers?"
+**A bigger one first, if it fits the budget and fixes the bottleneck.**
+
+- Check what is saturated first. If the database is at 100%, a bigger app server changes nothing.
+- A bigger machine needs no load balancer and no code change.
+- It runs out: there is a ceiling, and the biggest machines can carry a price premium. And one machine can't survive its own failure, which alone can justify a second.
+- For a database, RAM has to hold the working set (the rows and indexes read often), and CPU follows the query load.
+
+Read: [Should you buy a bigger server or add more servers?](/sessions/scaling-consistent-hashing/05-bigger-or-more) in WebRTC, scaling and consistent hashing.
+:::
+
+::: details Twist: "The app servers now keep each user's session in memory. Does round robin still work?"
+**No. The app tier now needs session affinity, or the sessions have to move out.**
+
+- Round robin sends users to servers that don't hold their session.
+- One way out: sticky sessions, routing each user back to the same server by a cookie or a hash of the user ID. Sessions vanish when that server dies, and load can drift unevenly.
+- The usual answer: move sessions to a shared store such as Redis or the database, so the servers are stateless again and any of them can answer.
+
+Read: [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing.
+:::
 
 ::: details "Why not just use hash(key) mod N?"
-Because N is part of the function. Going from N to N+1 servers remaps about N/(N+1) of keys (80% for 4 to 5), which forces a near-total data migration. Consistent hashing hashes into a fixed range, so only about 1/(N+1) of keys move, all of them to the new node.
+**Because N is inside the formula: change N and almost every key moves.**
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#interview-angle).
+- From 4 to 5 shards a key stays only if both remainders match, about 1 in 5, so about 80% of keys move. A crash from 4 to 3 moves about 75%.
+- A hash ring uses a fixed range, and only keys in the new machine's arcs move, all of them to it. With well-spread positions, expect about 1/(N + 1) of keys to move on a join and 1/N on a leave.
+- Don't call mod N round robin. It is fixed per key, so one user's requests always reach one shard, which is exactly what a shard needs.
+
+Read: [How do you decide which shard holds each user?](/sessions/scaling-consistent-hashing/07-pick-a-shard) and [How does a hash ring keep most users in place?](/sessions/scaling-consistent-hashing/08-hash-ring) in WebRTC, scaling and consistent hashing.
 :::
 
-::: details "How many virtual nodes per server, and what is the cost of more?"
-Tens per server is typical (the lecture said roughly 16 to 32). More gives a smoother spread and gentler failover, but means a bigger sorted structure, slightly slower lookups, more metadata to sync, and each node exchanging data with more peers during rebalancing. Weight powerful machines with more virtual nodes.
+::: details "Why not keep a table of which user lives on which shard?"
+**With one router it works. With many, their copies can disagree.**
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#interview-angle).
+- A per-user map moves nobody when a shard joins: new users go to the new shard, which may run hot until you rebalance.
+- Memory is rarely the problem: a billion 16-byte IDs is 16 GB. Request rate is, since every request passes a router, so you run many.
+- A router with an old map reads from the wrong shard, or writes rows where later reads won't look. Real systems let the shards check: a shard rejects or redirects a request for data it no longer owns (MongoDB's `StaleConfig`, Redis Cluster's `MOVED`), and the router refreshes.
+- A hash ring needs only a short shared list of positions instead of a per-user map.
+
+Read: [How do you decide which shard holds each user?](/sessions/scaling-consistent-hashing/07-pick-a-shard) and [How does a hash ring keep most users in place?](/sessions/scaling-consistent-hashing/08-hash-ring) in WebRTC, scaling and consistent hashing.
 :::
 
-::: details "The app servers now keep each user's session in memory. Does round robin still work?"
-No. The app tier just became stateful, so round robin sends users to servers without their session. Either move sessions to a shared store (Redis) and stay stateless, or route by consistent hashing on user ID so each user sticks to one server. The second option loses sessions when a node dies.
+::: details "A shard on your ring dies. Walk me through it."
+**Once the router drops it, its requests move at once. Its data doesn't.**
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#interview-angle).
+- Noticing takes a few failed health checks. A short blip shouldn't change who owns what.
+- On a plain ring the whole arc lands on the next shard, which can overload and pass it on: the domino effect. With virtual nodes the dead machine's arcs usually go to several survivors, still not equally.
+- The new owner needs the data. Replicas on the next distinct machines clockwise give it a ready copy, possibly slightly behind.
+- None of this adds capacity. Four machines at 80% become three at about 107%. Keep headroom, and add machines before shards fill up.
+
+Read: [What stops one dead shard from taking down the next?](/sessions/scaling-consistent-hashing/09-virtual-nodes) and [What can virtual nodes still get wrong?](/sessions/scaling-consistent-hashing/10-vnode-limits) in WebRTC, scaling and consistent hashing.
 :::
 
-::: details "Design 1:1 video calls for a delivery app. What happens behind a corporate firewall?"
-Signaling over HTTPS or WebSockets to exchange codecs (SDP) and candidate addresses. STUN to learn public addresses, ICE to test candidates, and media over UDP peer to peer after hole punching. If every direct candidate fails, ICE falls back to a TURN relay placed near the users, over TCP or TLS on port 443 if the firewall blocks UDP. That costs bandwidth and some latency but keeps the call working.
+::: details "How many virtual nodes per server, and what does more cost?"
+**Enough to smooth the split, and databases often choose fewer than you'd guess.**
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#interview-angle).
+- The lecturer said 16 to 32. Cassandra ships with 16 tokens per node and warns that more tokens mean sharing data with more peers and lower availability. NGINX's consistent hash uses 160 points per server, since it routes requests and stores no data.
+- More positions smooth the split and spread a failure wider. They cost a bigger list to keep identical on every router and, in a database, more machines streaming data on every membership change.
+- Give a machine with twice the capacity about twice the positions.
+
+Read: [What can virtual nodes still get wrong?](/sessions/scaling-consistent-hashing/10-vnode-limits) in WebRTC, scaling and consistent hashing.
 :::
 
-::: details "Now the call has 50 participants."
-A mesh would be 1,225 connections and 49 uploads per person, so switch to an SFU. Each client uploads once, and the SFU forwards a subset (say active speakers plus thumbnails) at qualities each device can handle. Shard rooms across SFUs, possibly with consistent hashing on room ID.
+::: details Twist: "You added a server to relieve the hot shard, and it didn't help."
+**The hash chose its positions, and they missed the hot shard, or the heat is one key.**
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#interview-angle).
+- Virtual nodes split the ring fairly only on average. A new machine can take slices from three machines and none from the one you meant to relieve.
+- Check whether the load comes from many users or one hot key. No placement splits a single key's traffic.
+- Options: place a position by hand inside the hot shard's arc (Cassandra's `initial_token` allows it), or, for one hot key, cache it or spread its reads over replicas.
+
+Read: [What can virtual nodes still get wrong?](/sessions/scaling-consistent-hashing/10-vnode-limits) in WebRTC, scaling and consistent hashing; [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
 :::
 
 **Quick numbers**
 
-::: details Users 12, 25, 33 and 48 are on mod 4. After moving to mod 5, which stay on the same shard?
-mod 4: 0, 1, 1, 0. mod 5: 2, 0, 3, 3. None stay. (The roughly 20% average does not promise anything for a small sample.)
+::: details A database runs on 9 shards with `user_id mod 9` and adds a 10th. About what share of users must move? What if one of 10 shards crashes and the router drops to `mod 9`?
+About 90% either way. A key keeps its shard only if its remainders by 9 and 10 match, which holds for about 1 key in 10.
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#exam-and-assignment-prep).
+Read: [How do you decide which shard holds each user?](/sessions/scaling-consistent-hashing/07-pick-a-shard) in WebRTC, scaling and consistent hashing.
 :::
 
-::: details How many peer connections does an 8-person mesh call need?
-8 x 7 / 2 = 28.
+::: details Four shards run at 85%, each with 16 well-spread virtual nodes. One dies and its load spreads perfectly evenly. Are the other three safe?
+No. 85% × 4/3 is about 113%, so all three overload, even with a perfect spread. For four machines to survive losing one, each must run at 75% or less, and in practice well below.
 
-Session: [Session 4](./sessions/04-hld-fundamentals-2#exam-and-assignment-prep).
-:::
-
-::: details A routing map stores 500 million user IDs of 16 bytes each. How much memory do the keys alone take?
-500,000,000 x 16 B = 8 GB, before shard IDs and hash map overhead.
-
-Session: [Session 4](./sessions/04-hld-fundamentals-2#exam-and-assignment-prep).
+Read: [What can virtual nodes still get wrong?](/sessions/scaling-consistent-hashing/10-vnode-limits) in WebRTC, scaling and consistent hashing.
 :::
 
 ## Caching
 
-Source: [Session 5](./sessions/05-caching-sharding#interview-angle).
+::: details "Do we need a CDN?"
+**Only if many users, usually far away, fetch the same public files. Ask before you answer.**
 
-::: details "Your hot key's TTL expires and the database falls over. How do you prevent that?"
-Several options, usually combined. Refresh hot keys on a schedule so they never expire (the course's write-around). Let only one request recompute a missing key while others wait or get the stale value (request coalescing, or a short lock). Add random jitter to TTLs so many keys do not expire together. Refresh shortly before expiry. Facebook's memcache paper uses leases so only one client refills a missing key.
+- Ask where the users and the servers are, what the app serves, and how much traffic there is.
+- A CDN caches scripts, styles, images and video. Never logins, carts or anything built for one user; those still travel to your servers.
+- What decides reuse: each response's `Cache-Control` header, the CDN's cache key, and the CDN's own settings, which can override the header. Turn caching off for personal routes in the CDN too.
+- Weigh the bill against the latency and origin load it saves. If the CDN goes down, your site goes with it, or your origin suddenly takes every request.
 
-Session: [Session 5](./sessions/05-caching-sharding#interview-angle).
+Read: [When is a CDN worth paying for?](/sessions/caching-sharding/02-cdn-worth-it) in Caching and sharding.
+:::
+
+::: details "Why not write every change to both the cache and the database?"
+**Two machines means two writes that can fail separately, and nothing makes them all or nothing.**
+
+- Either write can fail, and so can the reply that would tell you which. A lost acknowledgement looks exactly like a write that never arrived, so a rollback can create the mismatch it was meant to fix, and a retried "add ₹100" can credit twice.
+- The cache and the database share no transaction manager.
+- Two-phase commit makes the commit atomic, but it is slow, stalls if the coordinator dies, still lets a reader see one side change before the other, and a plain cache like Redis cannot take part.
+- The usual answer: update the database, delete the cached key and keep a TTL as a backstop. Read data that must never be stale from the primary database.
+
+Read: [Why did the app show the old price?](/sessions/caching-sharding/05-stale-price) in Caching and sharding.
 :::
 
 ::: details "Cache-aside, write-through or write-back for a shopping cart?"
-Cart contents matter to the user but are not money yet. Cache-aside with a TTL, or write-through without 2PC, is fine; the source of truth is the database. Write-back is risky because a cache crash would silently empty carts. At checkout, re-read prices and stock from the database.
+**Cache-aside. A cart matters to the user, but it is not money yet.**
 
-Session: [Session 5](./sessions/05-caching-sharding#interview-angle).
+- **Cache-aside:** read the cache first. On a change, update the database and delete the cached cart, with a TTL as a backstop.
+- **Write-through:** in the course's sense, with two-phase commit, it is overkill for a cart and impossible with Redis. In the industry's sense, updating the cache right after the database, it works, with a TTL to clean up after an update that fails or lands out of order.
+- **Write-back is risky:** if the cache keeps writes only in RAM, a crash silently empties carts the user was told were saved.
+- **At checkout:** re-read prices and stock from the primary database inside the order transaction, and take stock with a row lock or a conditional update so two checkouts can't both buy the last item.
+
+Read: [Why did the app show the old price?](/sessions/caching-sharding/05-stale-price) and [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding.
 :::
 
 ::: details "You use local in-process caches on 20 app servers. What problems should you expect?"
-Each server holds its own copy, so a user can see different values on consecutive requests. Invalidation must reach all 20. Every expiry can cause 20 database queries. Unless requests for a key are routed to the same server, every hot key is cached 20 times, which multiplies warm-up misses and shrinks how much distinct data fits. A shared global cache fixes most of this at the cost of a network hop.
+**Twenty separate copies: they disagree, they are hard to clear, and they waste memory.**
 
-Session: [Session 5](./sessions/05-caching-sharding#interview-angle).
+- Each server holds its own copy, so a user can see different values on consecutive requests.
+- A delete sent to Redis doesn't reach these copies. The invalidation has to reach all 20 servers, or the copies must be very short-lived.
+- With round robin, a hot key ends up cached on every server, which costs a warm-up miss on each and shrinks how much distinct data fits. Routing by key reduces that; sticky sessions don't.
+- Each copy expires on its own, so while all 20 servers keep getting requests, the database rebuilds a key at least 20 times per TTL instead of once.
+- A shared cache removes the duplication and needs one delete, at the cost of a network hop. On its own it does not stop a stampede.
+
+Read: [Can another server see what this server cached?](/sessions/caching-sharding/03-shared-or-local) and [What could go wrong if cached copies just expire?](/sessions/caching-sharding/06-expiry) in Caching and sharding.
 :::
 
-::: details "Product wants menu prices updated the instant a restaurant changes them, even on the browse screen."
-A TTL no longer meets the requirement. The usual first answer is to delete the cache entry on every price write. Then name its race: a reader misses and fetches 250, the owner commits 280 and deletes the entry, and then the slow reader writes 250 back into the cache, where it stays. Fixes: let a refill land only if nothing was invalidated since the miss (memcache leases), store a version number with the value and reject older versions, or read prices from the database on this path. Also check whether the real requirement is "never charge the wrong price", which checkout already guarantees by reading the database.
+::: details "Your hot key's TTL expires and the database falls over. How do you prevent that?"
+**Limit how many requests may rebuild the key at once.**
 
-Session: [Session 5](./sessions/05-caching-sharding#interview-angle).
+- Every request that arrives during the rebuild misses and runs the same expensive query. A shared cache does not prevent that.
+- **One rebuild per server:** coalesce duplicate misses on each server, so ten servers mean at most ten rebuilds.
+- **One rebuild in total, while the lock holds:** take a short lock in the shared cache (`SET ... NX` with an expiry and a token), or use leases as Facebook's memcache does.
+- **Soften expiry:** serve the old copy while one request rebuilds, and add random jitter to TTLs so many keys don't expire at once.
+- **For a few very expensive keys:** drop the TTL and refresh on a schedule (the course's write-around), with an alert when the copy gets too old.
+
+Read: [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) in Caching and sharding.
 :::
 
-**Quick problems**
+::: details "View counts on a viral reel are swamping the database. What do you do?"
+**Stop sending every play to the database, and say what the shortcut can lose.**
 
-::: details An LRU cache holds 3 entries, each valid for 4 seconds (gone at its expiry time). Reads: t=0 A, t=1 B, t=2 C, t=4 D, t=5 A, t=6 B. What is cached after t=6, and how many LRU evictions happened?
-A, B and C expire at 4, 5 and 6. Each later read finds a slot freed by an expiry: D at t=4, A again at t=5, B again at t=6. Cached: D, A, B. LRU evictions: zero, because every removal was an expiry. If the code checks "is the cache full?" before purging expired entries, it reports 3 evictions instead.
+- Every play updates the same row, and updates to one row go one at a time.
+- Options: batch increments on each app server; split the counter into several rows and add them up on read; or count in the cache and write back, with `INCR` in Redis and a job that moves each count into the database every minute with `GETDEL`.
+- Write-back costs: a cache crash loses up to one flush interval of views, unless you turn on persistence (Redis's append-only file, synced every second, loses about a second). A flush job that dies mid-batch loses that batch either way. Fine for views, never for money.
+- Ask first what counts as one view. That is a product decision, made before any storage one.
 
-Session: [Session 5](./sessions/05-caching-sharding#exam-and-assignment-prep).
+Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding; [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
 :::
 
-::: details LFU with capacity 3: put A, put B, put C, get A, get A, get B, put D. Which key is evicted? Then put E?
-Before put D the frequencies are A 3, B 2, C 1, so C is evicted and D starts at 1. On put E the frequencies are A 3, B 2, D 1, so D is evicted. Ties in frequency are broken by recency: the least recent goes first.
+::: details Twist: "Now the product team wants menu prices updated the instant a restaurant changes them, even on the browse screen."
+**Delete the cached price on every write, name the race that leaves, then check what the requirement really needs.**
 
-Session: [Session 5](./sessions/05-caching-sharding#exam-and-assignment-prep).
-:::
+- A TTL alone no longer meets the requirement. On every price write, update the database, then delete the cached entry so the next read refetches.
+- The race: a reader misses and fetches ₹250, the owner commits ₹280 and deletes the entry, and the slow reader then stores ₹250, where it stays until the next delete or expiry.
+- Leases fix it: on a miss the cache hands out a token, a delete cancels it, and a write carrying a cancelled token is refused. A version number stored with the value is not enough, because the entry holding the newer version can be deleted or evicted before the late write arrives.
+- If the browse screen truly must show the latest price, read it from the primary database there. "Never charge a price the customer didn't see" is met by checkout reading the price inside the order transaction and showing any change before charging.
 
-::: details Which invalidation approach can lose acknowledged writes? TTL, write-through with 2PC, scheduled refresh, or write-back?
-Write-back. Writes sit in cache RAM until the flush, so a crash loses them.
-
-Session: [Session 5](./sessions/05-caching-sharding#exam-and-assignment-prep).
-:::
-
-## Sharding and shard keys
-
-Source: [Session 5](./sessions/05-caching-sharding#interview-angle), [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-
-::: details "Why did you pick user_id as the sharding key?"
-Walk the four properties against the actual queries. Hashed user IDs spread data and load evenly (unless a few users dominate traffic, which you would check), cardinality is in the millions, almost every request carries the user ID, and it never changes. Name the queries that still fan out (admin reports, global leaderboards) and say they are rare and handled by scatter-gather or a separate analytics store.
-
-Session: [Session 5](./sessions/05-caching-sharding#interview-angle).
-:::
-
-::: details "Your key is fine but one shard is melting. What do you do?"
-It is a hot key, not a bad key. Short term: cache the hot item and add read replicas to that shard. If writes are hot too, split the key (for example, append a suffix 0 to 9 and spread one restaurant's counters over 10 rows, summing on read).
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-:::
-
-::: details "A sharding key has 64 distinct values. You hash it into 0 to 1,000,000 and use 128 servers. At most how many servers hold data?"
-64. Hashing cannot create new distinct values, so low cardinality caps the spread however many servers you add.
-
-Session: [Session 5](./sessions/05-caching-sharding#exam-and-assignment-prep).
-:::
-
-::: details "Best shard key for a Slack-style app where most traffic is in large channels: user_id, message_id, conversation_id or timestamp?"
-conversation_id. Each channel's messages live once on one shard. The sidebar of a user's channels is served from a separate store.
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#exam-and-assignment-prep).
-:::
-
-## Replication and consistency
-
-Source: [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-
-::: details "Which parts of Bitebuddy need strong consistency?"
-Wallet balance, payments, and the stock counter for a limited deal: one owner, a single-shard transaction, majority or synchronous replication. During a partition, the side holding the majority keeps working and a cut-off replica refuses rather than answer stale. Menus, search, ratings, order counts and live tracking can be eventually consistent and stay available.
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-:::
-
-::: details "You use leader-follower with async replication. What can go wrong?"
-A write acknowledged by the leader can be lost if the leader dies before followers copy it, and reads from followers can be stale. Semi-sync puts the write on a second machine, but it survives a failover only if the new leader is one that has it. Majority acknowledgement plus Raft-style elections closes that gap. Handle stale reads by reading your own recent writes from the leader.
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-:::
-
-::: details "N = 3. What R and W would you choose for order history?"
-W = 2, R = 2: majority both ways, 4 > 3, so every read overlaps the last completed write, and one server can be down for either. Mention that versions must be ordered (timestamps or version numbers) so the reader can pick the newest. For a read-heavy feature, W = 3, R = 1.
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-:::
-
-::: details "Bitebuddy launches in Singapore. Replicas are now 70 ms apart across regions. What changes?"
-PACELC's "else" side bites on every write: a synchronous or majority write across regions now adds roughly 70 ms or more. Keep each region's data led from its own region with cross-region copies made asynchronously, and keep strongly consistent data like wallets in a home region, accepting the latency only for those writes.
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#interview-angle).
-:::
-
-::: details "A partition isolates one replica of a train-booking shard. On that replica, should seat confirmation refuse or answer? Should train search?"
-Seat confirmation refuses (choose consistency, no double booking). The side with the leader and a majority can still confirm seats. Train search answers (choose availability; a stale train list is harmless).
-
-Session: [Session 6](./sessions/06-hld-fundamentals-3#exam-and-assignment-prep).
+Read: [Why did the app show the old price?](/sessions/caching-sharding/05-stale-price) and [What could go wrong if cached copies just expire?](/sessions/caching-sharding/06-expiry) in Caching and sharding.
 :::
 
 **Quick numbers**
 
-::: details N = 5, W = 3. What is the smallest R that guarantees every read overlaps the latest completed write?
-R = 3, because 3 + 3 = 6 > 5. R = 2 gives 5, which is not enough. R + W must be strictly greater than N.
+::: details Two app servers each keep their own copy of `price:42` with a 10-minute TTL. Server 1 stored it at 9:00, server 2 at 9:07. The price changes at 9:08. When does every user see the new price?
+Not until 9:17. Server 1's copy expires at 9:10 and server 2's at 9:17, so in between a user can see the new price on one request and the old price on the next.
 
-Session: [Session 6](./sessions/06-hld-fundamentals-3#exam-and-assignment-prep).
+Read: [What could go wrong if cached copies just expire?](/sessions/caching-sharding/06-expiry) in Caching and sharding.
 :::
 
-::: details A Raft cluster has 6 servers. How many votes does a candidate need, and how many failures can it survive?
-4 votes (floor(6/2) + 1). It survives 2 failures, the same as a 5-server cluster, which is why clusters usually have an odd size.
+::: details Your cache is 5 GB, your data is 12 GB, and 4 GB of it gets 99% of reads. Will eviction hurt?
+Usually not: the hot set fits, so LRU keeps it and mostly cold entries get evicted. The exception is a big one-time scan, such as a nightly report, which can push the hot set out until normal traffic refills it.
 
-Session: [Session 6](./sessions/06-hld-fundamentals-3#exam-and-assignment-prep).
+Read: [What do you throw out when the cache is full?](/sessions/caching-sharding/04-the-cache-is-full-what-do) in Caching and sharding.
 :::
 
-::: details A leader has four followers that acknowledge in 2, 5, 9 and 60 ms. How long does the write wait under semi-sync, majority and full sync?
-Semi-sync: 2 ms (the fastest follower). Majority: N = 5, so 3 servers need it, the leader plus the 2 fastest followers: 5 ms. Full sync: 60 ms (the slowest).
+::: details Ten app servers each keep a local copy of the leaderboard with a 60-second TTL. How many rebuilds can one expiry cause with no protection, and with per-server coalescing?
+With no protection, one per request that misses during the rebuild. With coalescing, at most ten, one per server whose copy has expired. Getting to one needs a single agreed rebuilder and a shared place for the result: in practice, a shared cache.
 
-Session: [Session 6](./sessions/06-hld-fundamentals-3#exam-and-assignment-prep).
+Read: [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) in Caching and sharding.
+:::
+
+## Shard keys
+
+::: details "Why did you pick user_id as the shard key?"
+**Because the main requests all carry it, and it passes the four tests.**
+
+- **In almost every request:** start here. List the frequent requests and show that each carries the user ID.
+- **Even data and load:** hashed user IDs usually spread both, unless a few very busy users dominate traffic. Check against real traffic.
+- **High cardinality:** millions of distinct values.
+- **Never changes:** a user keeps the same ID. An email fails this test.
+- Name what still touches several shards, such as a global leaderboard or an admin report, and keep it off the path every user hits: a scheduled job or a separate analytics store.
+
+Read: [How do you split a database that outgrew one machine?](/sessions/caching-sharding/09-split-by-what) and [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding.
+:::
+
+::: details "Your shard key is fine, but one shard is melting. What do you do?"
+**It's a hot key, not a bad key. Fix the heat, not the key.**
+
+- Ask first: reads or writes? A new iPhone's product page is mostly reads. A celebrity post's like counter is writes.
+- **Hot reads:** cache the hot item, and add read replicas to that shard.
+- **Hot writes:** replicas don't help, since every copy applies every write. Split the key into sub-keys (`post42#0` to `post42#9`) that land on different shards, and sum them on read.
+- Resharding doesn't help: every request for one key still lands on one shard, whatever key scheme you move to.
+
+Read: [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) and [What survives if the whole server is destroyed?](/sessions/replication-cap-quorums/04-destroyed-server) in Replication, CAP and quorums.
+:::
+
+::: details "How would you shard a chat app's messages: by user ID or by conversation ID?"
+**List the requests first, then decide what you have to copy.**
+
+- The requests: load my conversation list, open one chat, send a message.
+- **By conversation:** opening a chat is one shard, but the home screen, which lists all of a user's chats, must ask every shard and merge.
+- **By user, for one-to-one chat:** both screens read one shard, because each user's shard keeps its own copy of every message they sent or received. Each message is two writes that can half-fail, so save a note that the second copy is owed and retry it with the message ID until it lands.
+- **Groups of hundreds:** by user means copying each message to every member's shard. Shard by conversation ID instead: each message is stored once, and opening a group reads one shard.
+- Name the leftover fan-out: the sidebar of every group you belong to still spans shards. Serve it from a second store keyed by user, updated after each message.
+
+Read: [Why does every fix in system design create a new problem?](/sessions/network-fundamentals/01-new-problems) in Network fundamentals; [Should chat messages be sharded by user or by conversation?](/sessions/replication-cap-quorums/02-chat-shard-key) in Replication, CAP and quorums.
+:::
+
+::: details "How would you stop IRCTC selling one seat twice?"
+**Keep every booking for one train run on one shard, and let one conditional update decide.**
+
+- **Why user ID fails:** with the train table copied to every shard, each shard checks its own copy of the seat map, says "free" and commits. Every local transaction succeeds, and the seat sells once per shard.
+- **The fix:** shard by train run, a train ID plus the date it leaves its first station. Claim the seat with `UPDATE ... WHERE seat is free`: one row changed means it's yours, zero means someone got there first.
+- **The precise rule:** two confirmed bookings for the same run, seat and overlapping stretches of the route must never both commit. The class booked whole runs, a simplification.
+- **The cost:** a traveller's booking history spans many runs' shards. Fan out for it, since it's rarer, or keep a second store keyed by user. Search reads a copied timetable and can lag; the booking always checks the live record.
+
+Read: [Why would IRCTC sell the same seat twice?](/sessions/replication-cap-quorums/03-double-booked-seat) in Replication, CAP and quorums.
+:::
+
+**Quick numbers**
+
+::: details A request fans out to 20 shards, and each shard is slow one time in 100. Roughly how often is the request slow?
+About 18% of the time, if the shards are slow independently. The request is fast only if all 20 are: 0.99²⁰ is about 0.82. A single-shard request is slow 1 time in 100.
+
+Read: [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding.
+:::
+
+## Replication, CAP and quorums
+
+::: details "We replicate the database to three servers. Do we still need backups?"
+**Yes. Replication copies mistakes as fast as it copies good writes.**
+
+- Replication buys more read capacity, and survival when a machine or a whole site is lost.
+- A wrong `DELETE` reaches every follower within moments. Only a backup taken before the mistake brings the data back.
+- It can still lose a write the leader confirmed before any follower had it, if the leader's disk is lost or a follower without the write takes over.
+
+Read: [Why does every fix in system design create a new problem?](/sessions/network-fundamentals/01-new-problems) in Network fundamentals; [What survives if the whole server is destroyed?](/sessions/replication-cap-quorums/04-destroyed-server) and [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) in Replication, CAP and quorums.
+:::
+
+::: details "You use leader-follower replication and the leader acknowledges alone. What can go wrong?"
+**Stale follower reads, and an acknowledged write that can vanish in a failover.**
+
+- The write is lost only if the leader's disk is gone, or a follower that never got the write becomes leader. A leader that restarts with its disk intact still has it.
+- Writes need the leader: while it is being replaced, no write finishes.
+- Waiting for one follower puts the write on two machines, but it survives only if the new leader is one that has it.
+- What closes the gap: confirm after a majority holds the write, and let voters refuse a candidate whose log is behind theirs, as Raft does.
+- To read your own write, ask the current leader. During a failover an old leader can still believe it leads, so Raft's leader first checks with a majority that it still leads before answering.
+
+Read: [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) and [Can a follower that missed a confirmed write become leader?](/sessions/replication-cap-quorums/10-missed-write) in Replication, CAP and quorums.
+:::
+
+::: details "Which parts of an e-commerce site need strong consistency?"
+**Ask per API, not per company. "Is it CP or AP?" has no answer for a whole site.**
+
+- **Can show a stale answer:** search, browse, reviews, a "5 left" label.
+- **Must be decided in one place:** buying a limited item and taking payment. Run each as one conditional update on the leader, so two buyers can't both take the last piece.
+- **A product call:** the price. Browse can show a slightly old one, but checkout charges a price the customer saw and the leader confirms.
+- **During a partition:** the side with the leader and a majority keeps taking orders; a cut-off replica refuses those APIs and keeps answering the rest.
+- **With no partition:** every API that needs fresh reads pays for it in latency, on its writes, its reads or both. That is PACELC.
+
+Read: [Why can't replicas be fresh, fast and always answering?](/sessions/replication-cap-quorums/05-fresh-fast-available) and [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) in Replication, CAP and quorums.
+:::
+
+::: details "N = 3. What R and W would you choose for order history?"
+**W = 2, R = 2: a majority both ways. 2 + 2 > 3, and one server can be down for either.**
+
+- The overlap holds for writes that completed, on a fixed set of replicas, and the reader needs versions to keep the newest reply rather than the most common one.
+- A write that reached one replica and then timed out can make two majority reads disagree. Systems such as Cassandra repair the stale replicas during the read.
+- Clock timestamps as versions can pick the wrong winner if clocks drift. A leader numbering writes in order avoids that.
+- For a read-heavy catalogue: W = 3, R = 1, at the price of edits stalling while any one replica is down.
+
+Read: [How many replicas must a read ask to see the latest write?](/sessions/replication-cap-quorums/08-read-quorums) in Replication, CAP and quorums.
+:::
+
+::: details "The leader dies. Walk me through what happens."
+**The replicas elect a new leader among themselves; the app only needs to learn who leads now.**
+
+- A follower that hears no heartbeat for its election timeout, drawn at random, stands as candidate in a new term and votes for itself.
+- It needs votes from a majority of all servers, the dead leader included: 3 of 5. Each server votes at most once per term, so one term can't have two leaders.
+- A voter refuses a candidate whose log is behind its own. Since a write was confirmed only once a majority held it, at least one voter has it.
+- The new leader brings each follower's log in line with its own. Only entries that were never committed get overwritten.
+- Writes to that shard stall for about one election timeout, and a five-server group survives two failures, not three.
+
+Read: [Who picks the new leader when the old one crashes?](/sessions/replication-cap-quorums/09-new-leader) and [Can a follower that missed a confirmed write become leader?](/sessions/replication-cap-quorums/10-missed-write) in Replication, CAP and quorums.
+:::
+
+::: details Twist: "The site, run from India, launches in Singapore. Replicas are now about 70 ms apart. What changes?"
+**It depends on where the majority sits. Say that before quoting any latency.**
+
+- **Majority stays home:** two voters in India and one in Singapore. A write commits in India without waiting for Singapore, which catches up later, so a read served there can be stale.
+- **Majority crosses regions:** one voter in each of three regions, or a failover that moves the leader to Singapore. Then every write pays a cross-region round trip, about 70 ms in this made-up setup.
+- **The usual design:** lead each user's data from their home region and copy it to other regions asynchronously. Keep the few APIs that need one global answer, such as payments, on a home region, and accept the latency only for those writes.
+- **During a partition between regions,** the side without the majority can't confirm writes for data that needs consistency. Decide per API what it does instead.
+
+Read: [Why can't replicas be fresh, fast and always answering?](/sessions/replication-cap-quorums/05-fresh-fast-available) in Replication, CAP and quorums.
+:::
+
+**Quick numbers**
+
+::: details N = 6. What is a majority, and is W = 3, R = 4 safe? How many servers can be down while writes still finish, and while reads do?
+A majority is 4. 3 + 4 = 7 > 6, so every read shares at least one server with every completed write: safe. Writes finish with up to 3 servers down, reads with up to 2.
+
+Read: [How many replicas must a read ask to see the latest write?](/sessions/replication-cap-quorums/08-read-quorums) in Replication, CAP and quorums.
+:::
+
+::: details A shard has 10 followers. Nine confirm within 5 ms; one, in a slow rack, takes 200 ms. Compare write latency under leader + 1 and leader + all. What if the slow follower goes down?
+Leader + 1: at most 5 ms of waiting, and the slow follower's outage changes nothing. Leader + all: about 200 ms on every write, and once it goes down no write finishes until it returns or is taken out of the set the leader waits for.
+
+Read: [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) in Replication, CAP and quorums.
+:::
+
+::: details Under "latest timestamp wins", coordinator B's clock runs 30 ms fast. B writes "blue" at real time 0; A, with a correct clock, writes "red" at 10 ms. Which value do readers get?
+Blue. B stamps its write 30 and A stamps 10, so blue looks newer although red was written later. Red is lost without any error.
+
+Read: [How many replicas must a read ask to see the latest write?](/sessions/replication-cap-quorums/08-read-quorums) in Replication, CAP and quorums.
+:::
+
+::: details In a five-server Raft group, the leader and two followers crash together. Can the two survivors elect a leader?
+No. A winner needs 3 of the 5 configured servers. The shard takes no writes until one more server returns.
+
+Read: [Who picks the new leader when the old one crashes?](/sessions/replication-cap-quorums/09-new-leader) in Replication, CAP and quorums.
 :::
 
 ## Video streaming
 
-Source: [Session 7](./sessions/07-case-study#interview-angle).
+::: details "Where will you store the videos?"
+**The bytes in object storage, facts about them in a relational database, and copies in a CDN in front.**
 
-::: details "Design YouTube or Netflix. How do you structure the answer?"
-Requirements and the four challenges (size, devices, bandwidth, concurrency). A quick estimate: viewers x bitrate for egress, viewers / segment length for requests. Upload path: upload service, file storage plus metadata DB, queue, transcoding workers. Playback path: a stateless streaming service returns the master playlist path, and the player does adaptive bitrate on CDN-served segments over HLS or DASH. Say early that video bytes never flow through your app servers.
+- **Not "a CDN".** The lecturer called that answer a red flag. A CDN is a cache: copies expire, get evicted or may never be stored at all.
+- **Not database rows.** Every byte would pass through the database server and be copied by every backup and replica, and a CDN can't fetch from a table.
+- **Object storage** keeps each file under a path, like `videos/42/540p/seg_0001.ts`, and returns it over plain HTTP, so a CDN can fill from it.
+- **The metadata tables come from what the screens show:** accounts and profiles, films, watch progress per profile, and one row per audio or subtitle track.
 
-Session: [Session 7](./sessions/07-case-study#interview-angle).
+Read: [Where should a streaming platform store its data?](/sessions/video-streaming/04-where-video-lives) in Case study: video streaming.
 :::
 
-::: details "Why not serve video directly from S3 behind your load balancer?"
-Egress volume and distance. Viewers everywhere would pull every byte from one region, paying long round trips and huge transfer cost. A CDN serves each static segment from an edge near the viewer and hits your storage only on a miss.
+::: details "Why not serve video straight from S3 behind your load balancer?"
+**The bucket scales. Distance, sustained bandwidth and the bill for data sent out don't.**
 
-Session: [Session 7](./sessions/07-case-study#interview-angle).
+- Find the slow step first. The metadata lookup is one row by primary key, about a millisecond. The segment downloads are what cost seconds.
+- The request rate isn't the problem: S3 supports at least 11,000 GET requests a second per partitioned prefix and adds partitions as traffic grows.
+- Every viewer needs about 3 Mbps for two hours, often from a bucket on another continent, and data leaving the cloud is billed per gigabyte.
+- A CDN serves each segment from an edge near the viewer and reaches the bucket only on a miss. For a few hundred viewers in one country near the bucket's region, the bucket alone is fine: say what scale changes your answer.
+
+Read: [Where should a streaming platform store its data?](/sessions/video-streaming/04-where-video-lives) in Case study: video streaming.
 :::
 
-::: details "Where does the adaptive bitrate logic run?"
-In the player. It times each segment download, estimates bandwidth, checks its buffer, and picks the rung for the next segment from the master playlist. The server only serves files, which is why it scales on plain CDNs.
+::: details "Storing every film at nine qualities must cost a fortune. How much extra?"
+**A small multiple of the top quality, not 10 or 100 times.**
 
-Session: [Session 7](./sessions/07-case-study#interview-angle).
+- If each quality is half the size of the one above, the total is at most twice the top one: y + y/2 + y/4 + … = 2y.
+- For a real ladder, divide the sum of its bitrates by the top bitrate. Apple's example H.264 ladder comes to about 3.3: a two-hour film takes about 7 GB at 1080p alone and 23 GB with all nine.
+- Making each version once is still far cheaper than converting on every request, because thousands of viewers want the same version.
+
+Read: [Why store every film in several qualities?](/sessions/video-streaming/02-quality-ladder) in Case study: video streaming.
 :::
 
-::: details "How do you choose segment length?"
-It trades reaction speed and live latency against request count and per-file overhead. Apple's guidance is 6 seconds; 4 to 8 is common. Shorter segments react faster and cut live delay but multiply requests.
+::: details "How does a TV switch from 480p to 4K mid-film without restarting?"
+**Every quality is cut into short segments that line up in time, and the player picks the quality of each next segment.**
 
-Session: [Session 7](./sessions/07-case-study#interview-angle).
+- Cut by time, not by size. Equal 2 MB pieces cover 2 s at 8 Mbps and 8 s at 2 Mbps, so the timelines drift apart after one piece.
+- Each segment starts with a keyframe, a frame that decodes with no earlier one, so it plays on its own.
+- The player decides: it measures every download and sees its own buffer. Asking a server would add a round trip for facts the player already has.
+- It switches by playback time, loading the other quality's playlist and finding the segment that covers the point its buffer has reached. The picture sharpens a few seconds late, once the buffered segments have played.
+
+Read: [Why cut every film into short pieces?](/sessions/video-streaming/03-cut-into-segments) and [How does the player know which piece to fetch next?](/sessions/video-streaming/05-hls-playlists) in Case study: video streaming.
 :::
 
-::: details "A new episode of a huge show drops at 9 pm. What breaks first, and what do you do?"
-CDN misses at launch can stampede the origin. Pre-position or warm the segments on CDNs before 9 pm, spread load across providers, and keep origin capacity for the misses that remain. The transcoding pipeline should have finished hours earlier, since it is asynchronous.
+::: details "Video calls use UDP. Why not stream films over UDP?"
+**A film must reach every viewer complete and in order; a call must arrive now.**
 
-Session: [Session 7](./sessions/07-case-study#interview-angle).
+- With plain UDP a lost packet stays lost, so two viewers could miss different lines of dialogue.
+- So HLS runs on HTTP: HTTP/1.1 and HTTP/2 over TCP, or HTTP/3 over QUIC, which travels in UDP packets but resends lost data itself.
+- Reliable delivery guarantees the bytes, not their timing. The buffer covers that: with 18 seconds already downloaded, a resend that takes 200 ms never shows on screen.
+- A call is the opposite case: a frame that arrives after its moment is useless, so dropping it beats waiting for it.
+
+Read: [How does the player know which piece to fetch next?](/sessions/video-streaming/05-hls-playlists) in Case study: video streaming; [Why does one lost packet freeze a video call?](/sessions/application-layer/02-video-call-freeze) in Application layer protocols.
 :::
 
-::: details "Now latency must be under 3 seconds, for live betting or a watch party."
-Classic HLS cannot do it: with 6 s segments and three segments of safety margin you are 18 s or more behind. Options: Low-Latency HLS (partial segments advertised early), or for sub-second, WebRTC over UDP, which gives up easy CDN caching and costs far more per viewer. State the trade-off: lower latency means less buffering and less cacheability.
+::: details "How long should each segment be?"
+**Long enough to keep request counts down, short enough to react fast and keep live delay low.**
 
-Session: [Session 7](./sessions/07-case-study#interview-angle).
+- Apple recommends 6 seconds; 4 to 8 is common.
+- Shorter means a faster start, quicker reactions to a dip, and less delay behind a live match. A live player should start at least three target durations from the end of the playlist: 12 s with 4 s segments, 18 s with 6 s.
+- Shorter also means more requests, and segments shorter than the encoder's keyframe spacing force extra keyframes, which compress less well.
+
+Read: [Why cut every film into short pieces?](/sessions/video-streaming/03-cut-into-segments) and [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming.
+:::
+
+::: details "Walk me through what happens when a creator uploads a video."
+**The creator waits only until the original is saved and the job is queued; workers make every quality later.**
+
+- The upload service checks who you are, whether you may upload, and the title and other metadata.
+- It writes the original to object storage and a row in state `processing`, waits for both to confirm, then publishes a small event such as "video 42 uploaded" and answers the creator.
+- The event carries a reference, never the bytes: Kafka's default limit is about 1 MB per batch, and the original is gigabytes.
+- Transcoding workers take events, fetch the original, make every quality up to the source's resolution, cut segments and write them back.
+- A pre-signed URL lets the app upload straight to the bucket, so the bytes skip the upload servers. The queue absorbs bursts: uploads keep working when workers fall behind.
+
+Read: [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline) in Case study: video streaming.
+:::
+
+::: details "What can go wrong in that pipeline?"
+**The event is never published, a job runs twice, or a playlist goes out before its segments exist.**
+
+- **Lost event:** the service crashes after both writes but before publishing, and the video sits in `processing` forever. Write a job row in the same transaction and publish from it (an outbox), or sweep for videos stuck too long.
+- **Job runs twice:** a worker crashes before acknowledging its message, so another redoes it. Give each run its own folder, and record only a finished run's folder in the video's row, in one update.
+- **Playlist before segments:** write segments, then each quality's playlist, then the master, and flip the row to `ready` last, only if it still says `processing`. App servers hand out paths only for `ready` rows.
+
+Read: [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline) in Case study: video streaming.
+:::
+
+::: details "What changes when the video is a live match?"
+**The playlist is never finished, so players keep reloading it, and everything upstream has a deadline.**
+
+- The packager appends each segment once it is complete; old ones drop off the top, and a sequence number tells the player where the window starts.
+- Players reload the playlist of the quality they are playing, again one target duration after the last load began, or half that if nothing changed.
+- Delay adds up from the start margin, the newest segment filling, encoding and packaging, and delivery: roughly 14 to 18 s with 4 s segments.
+- The transcoder must keep pace. If it needs 8 s of work per 6 s segment, it falls further behind every segment, so run enough in parallel.
+- Caching still works: a finished segment never changes; only the playlist needs a lifetime of a few seconds.
+
+Read: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming.
+:::
+
+::: details "Estimate the traffic for an IPL match."
+**30 million × 3 Mbps is 90 Tbps; with 6 s segments, about 5 million playlist and 5 million segment requests a second.**
+
+- 3 Mbps is the average bitrate viewers actually download, not their line speed.
+- A 4-hour match delivers 90 Tbps × 14,400 s ÷ 8 = 162 PB. JioHotstar's engineers say a live event needs 60 to 80 Tbps, the same size.
+- Delivered is not stored: a full ladder of about 9 Mbps is about 16 GB for four hours. Viewers download those bytes over and over.
+- "Use HLS" is not an answer to capacity. A protocol coordinates; it adds no bandwidth. CDNs do.
+
+Read: [How much traffic does one IPL match generate?](/sessions/video-streaming/09-ipl-traffic) in Case study: video streaming.
+:::
+
+::: details "A huge match starts at 7:30 pm. How do you stop the origin melting?"
+**Make every viewer's request for a segment look the same to the cache, merge misses at every tier, and keep every CDN warm.**
+
+- **One cache key per segment.** Check per-viewer tokens at the edge and keep them out of the key, or every request misses.
+- **Merge simultaneous misses.** An edge sends one request upstream when thousands ask for a new segment at once, and an origin shield cuts origin load to about one fetch per file per CDN.
+- **Right lifetimes:** segments for days, playlists for half a segment duration.
+- **Warm the caches.** The lecturer described Hotstar sending artificial requests so edges hold each segment early. JioHotstar keeps at least about 5% of traffic on every working CDN to keep its caches warm.
+- **Scale the homepage for the start and the end** of a match, on the rate of new sessions, not just the number watching.
+
+Read: [How much traffic does one IPL match generate?](/sessions/video-streaming/09-ipl-traffic) and [What does Hotstar do when a CDN or a server struggles?](/sessions/video-streaming/10-steer-between-cdns) in Case study: video streaming.
+:::
+
+::: details "One CDN starts failing for viewers on one internet provider. What happens?"
+**Move that group's traffic to other CDNs a step at a time, driven by what players report.**
+
+- JioHotstar's QoS routing manager groups viewers into cohorts by network (ASN), country, state, city and user type.
+- It scores each cohort and CDN from player heartbeats: playback failures, rebuffering and round-trip time, with failures weighted most.
+- Brakes stop one bad minute swinging everyone: a moving average, a cap on how much share moves per step, capacity limits per CDN, and a 5% floor.
+- How a player actually moves is a separate choice: a new playlist naming segments on another CDN, HLS Content Steering, or DNS weights.
+
+Read: [What does Hotstar do when a CDN or a server struggles?](/sessions/video-streaming/10-steer-between-cdns) in Case study: video streaming.
+:::
+
+::: details "Your backend servers crash during the final. What do you do?"
+**Keep the video playing and degrade everything else, in an order decided before the match.**
+
+- Rank features ahead of time. JioHotstar's engineers put it as "The video must play!" and slowed scorecard refreshes at the peak.
+- The lecturer's story: Hotstar moved servers that built personalized homepages to replace the crashed ones, and served one static homepage from the CDN.
+- Prepare and watch: load and failure testing months before the season, and automated checks on every stream during it.
+
+Read: [What does Hotstar do when a CDN or a server struggles?](/sessions/video-streaming/10-steer-between-cdns) in Case study: video streaming.
+:::
+
+::: details Twist: "Now latency must be under 3 seconds, for a watch party or live betting."
+**Ordinary HLS can't do it. Low-Latency HLS gets close; under a second usually means WebRTC. Both cost more.**
+
+- With 6 s segments the start margin alone is 18 s. Even 2 s segments leave about 8 to 10 s.
+- Low-Latency HLS publishes parts of a segment, such as 200 ms each, before the whole segment is done, and the server holds a playlist request until the next part exists.
+- WebRTC drops segments and sends media over UDP as video calls do. It reaches under a second, but every viewer needs a live connection to a media server, so a plain CDN cache no longer serves them.
+- State the trade-off: lower latency means a shallower buffer, so more stalls on weak networks, and fewer shared copies to cache.
+
+Read: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming; [What happens when ten people join the same call?](/sessions/scaling-consistent-hashing/04-group-calls) in WebRTC, scaling and consistent hashing.
 :::
 
 **Quick numbers**
 
-::: details A film's top rung is 10 GB and each lower rung is half the one above. What is the most storage the full ladder can need?
-20 GB: 10 x (1 + 1/2 + 1/4 + ...) = 2 x 10.
+::: details One server has a 10 Gbps link. How many viewers can it feed at 3 Mbps, and roughly how many such servers would 30 million viewers need?
+10,000 Mbps ÷ 3 Mbps ≈ 3,333 viewers at best, so about 9,000 servers for bandwidth alone. That is the first hint that your own servers won't carry the video.
 
-Session: [Session 7](./sessions/07-case-study#exam-and-assignment-prep).
+Read: [Why is video harder to serve than JSON?](/sessions/video-streaming/01-why-video-is-hard) in Case study: video streaming.
 :::
 
-::: details 10 million viewers average 4 Mbps for a 3-hour match with 4-second segments. Total data delivered, and media playlist requests per second?
-10 M x 4 Mbps = 40 Tbps. 40 Tbps x 10,800 s = 432,000 Tb, and dividing by 8 gives 54,000 TB, which is 54 PB. Playlist reloads: 10,000,000 / 4 = 2.5 million per second.
+::: details Each lower rung of a ladder is a third the size of the one above, and the top rung takes y GB. What is the most the whole ladder can take?
+y × (1 + 1/3 + 1/9 + …) = 1.5y. Any ladder where each rung is r times the one above, with r below 1, is bounded by y ÷ (1 − r).
 
-Session: [Session 7](./sessions/07-case-study#exam-and-assignment-prep).
+Read: [Why store every film in several qualities?](/sessions/video-streaming/02-quality-ladder) in Case study: video streaming.
 :::
 
-::: details Rungs are 365, 1,100, 3,000 and 7,800 kbps. The player measured 4.2 Mbps and keeps a 20 percent margin. Which rung does it pick?
-Usable bandwidth = 4,200 x 0.8 = 3,360 kbps. Pick the highest rung at or below that: 3,000 kbps. In code: filter rungs with `bitrate <= measured * 0.8`, take the maximum, and fall back to the lowest rung if none fit.
+::: details Redo the IPL estimate for the peak: 60 million viewers at 3 Mbps, with 4-second segments. What are the bandwidth and the playlist request rate?
+60 M × 3 Mbps = 180 Tbps. Playlist reloads: 60 M ÷ 4 s = 15 M a second, and about as many segment requests. Shorter segments raise the request rate; the bandwidth depends only on bitrate and viewers.
 
-Session: [Session 7](./sessions/07-case-study#exam-and-assignment-prep).
+Read: [How much traffic does one IPL match generate?](/sessions/video-streaming/09-ipl-traffic) in Case study: video streaming.
+:::
+
+::: details The live transcoder needs 5 s of work for every 4 s segment. What do viewers see after ten minutes?
+It falls 1 s further behind with each segment, so after ten minutes new segments reach the playlist 2 minutes late and the gap keeps growing. Players stall, rebuffer and drift behind live. Two transcoders on alternate segments finish 8 s of footage every 5 s, so the backlog stops growing.
+
+Read: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming.
 :::
 
 ## Cross-session design prompts
 
 Each prompt needs ideas from several sessions. Sketch your own answer first, then open the outline and check what you missed.
 
-::: details 1. Design live order tracking for Bitebuddy: a rider's location shows on the customer's map, updated every few seconds, for a million concurrent orders.
-- **Transport** ([Session 2](./sessions/02-application-layer)): WebSocket from the app to a server. The server pushes updates, and the client sends the rider's GPS over the same connection. Plain HTTP polling is the fallback if WebSockets are blocked. UDP is not worth it here: updates are small, order matters, and a lost point is replaced by the next one anyway.
-- **Finding the connection** ([Session 4](./sessions/04-hld-fundamentals-2)): connections are stateful. Route by order ID with consistent hashing and virtual nodes, so both the rider's connection and the customer's land on the same server, or keep a registry plus a message bus between servers. Say what happens when a node dies: its connections reconnect and spread across survivors.
-- **Storage and reads** ([Session 5](./sessions/05-caching-sharding), [Session 6](./sessions/06-hld-fundamentals-3)): the latest position per order goes in a cache with a short TTL. Location is eventually consistent, so the system stays available during a partition. Keep order status, payment and the final delivered flag in the strongly consistent store.
-- **Twist**: the rider's phone drops to patchy data ([Session 1](./sessions/01-network-fundamentals)). The server keeps the last known point, shows it as stale after a timeout, and the client reconnects with the last sequence number so it does not replay old points.
+::: details 1. Design WhatsApp: one-to-one and group chat for hundreds of millions of phones.
+- **Connection:** each phone keeps a WebSocket over TLS to a server, which stores and relays every message. TCP, because chat needs every message, in order. Read: [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols.
+- **Delivery:** number each message within its conversation, push it to a connected phone or send a push notification, and let a reconnecting phone catch up by message number. The client tags each send with its own ID so a retry is stored once. Read: [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols; [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
+- **Many connection servers:** each holds the connections of its own users, so it is not stateless. Track which server holds each phone, expire dead entries with heartbeats, and forward messages between servers. Read: [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing.
+- **Storage:** one-to-one chat by user ID, with the second copy owed and retried by message ID; groups by conversation ID, with a sidebar store keyed by user. Read: [Should chat messages be sharded by user or by conversation?](/sessions/replication-cap-quorums/02-chat-shard-key) in Replication, CAP and quorums.
+- **"Stored" must survive a crash:** replicate each shard and confirm only once a majority holds the message, so a failover can't lose it. Read: [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) and [Can a follower that missed a confirmed write become leader?](/sessions/replication-cap-quorums/10-missed-write) in Replication, CAP and quorums.
+- **Twist:** a company channel has 50,000 members and nearly everyone has it open. One channel ID is one hot shard for reads: give it read replicas or a cache of its recent messages, and keep conversation ID as the key. Read: [Should chat messages be sharded by user or by conversation?](/sessions/replication-cap-quorums/02-chat-shard-key) and [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
 :::
 
-::: details 2. Design the flash deal: 500 units of a discounted meal go on sale at 12:00, and 200,000 people tap Buy in the first second.
-- **Hot key** ([Session 6](./sessions/06-hld-fundamentals-3)): one stock counter, one shard, melting. The counter must be strongly consistent (never oversell), so it has one owner, a single-shard transaction and majority replication. Read replicas do not help writes.
-- **Shed load before the database** ([Session 5](./sessions/05-caching-sharding)): cache the deal page and the "sold out" flag so most taps never reach the counter. Once stock is 0, every later request is rejected from the cache. Stagger TTLs so the page does not stampede the database.
-- **Splitting the key**: split stock into 10 buckets of 50 on different shards and pick a bucket by user ID hash ([Session 4](./sessions/04-hld-fundamentals-2)). It spreads writes, but when one bucket empties first you need a fallback to another, and "sold out" must mean all buckets are empty.
-- **Fairness and abuse** ([Session 1](./sessions/01-network-fundamentals)): rate limit per authenticated user, not per IP, because a campus or office shares one NAT address.
-- **Twist**: payment takes 30 seconds. Reserve stock with an expiry when the user taps Buy, and release it if payment fails.
+::: details 2. Design IRCTC's Tatkal booking: at 10:00 a huge crowd tries to book the same few trains in the same minute.
+- **One rule, one shard:** shard bookings by train run and claim each seat with one conditional update, so two bookings for overlapping stretches can't both commit. Read: [Why would IRCTC sell the same seat twice?](/sessions/replication-cap-quorums/03-double-booked-seat) in Replication, CAP and quorums.
+- **Search can lag, booking can't:** serve train search from a copied timetable and caches; the booking always checks the live record on the run's leader. Read: [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) in Replication, CAP and quorums.
+- **The rush on one popular run** lands on one shard. Its reads can move to replicas and caches; its writes stay on that shard's leader, so size that machine for the peak. Read: [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums; [Should you buy a bigger server or add more servers?](/sessions/scaling-consistent-hashing/05-bigger-or-more) in WebRTC, scaling and consistent hashing.
+- **Payment:** one request ID per payment, checked by the server, so a timeout and a retry can't charge twice. Read: [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
+- **Confirmed means durable:** confirm a booking only once a majority holds it. During a partition a cut-off replica refuses bookings and keeps answering search. Read: [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) and [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) in Replication, CAP and quorums.
+- **Fair limits:** rate limit per account, not per IP, because a whole hostel or office arrives as one address. Read: [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip) in Network fundamentals.
+- **Twist:** the leader of the busiest run's shard crashes at 10:00:30. Writes stall for about one election timeout while the replicas elect a new leader; confirmed bookings survive because voters refuse a candidate that lacks them; clients retry with the same request ID. Read: [Who picks the new leader when the old one crashes?](/sessions/replication-cap-quorums/09-new-leader) and [Can a follower that missed a confirmed write become leader?](/sessions/replication-cap-quorums/10-missed-write) in Replication, CAP and quorums.
 :::
 
-::: details 3. Design a live cricket match stream for 20 million viewers with a chat panel beside it.
-- **Video path** ([Session 7](./sessions/07-case-study)): the encoder feeds a transcoder chain that produces a bitrate ladder, cut into short segments, served as a growing HLS playlist from a warmed multi-CDN. The player picks quality. The estimate is viewers x bitrate for egress, and viewers / segment length for playlist requests per second.
-- **Latency** ([Session 7](./sessions/07-case-study)): 6 s segments mean 18 s or more behind live. If chat spoils the score before the video shows it, shorten segments or use Low-Latency HLS, and say that you pay in request count.
-- **Chat path** ([Session 2](./sessions/02-application-layer), [Session 4](./sessions/04-hld-fundamentals-2)): WebSockets, a registry of user to server, a message bus between servers, and sharding by match or room ID with consistent hashing. At this scale a single room cannot be shown in full, so sample or throttle messages sent to each viewer.
-- **Cache layers** ([Session 5](./sessions/05-caching-sharding)): finished segments are static and cache extremely well. Playlists and the score have short TTLs. Origin protection (request coalescing) matters at the live edge, where everyone asks for the newest segment at the same moment.
-- **Twist**: one CDN has an outage. Use several, steer players away with DNS or the playlist URL, and keep TTLs short ([Session 2](./sessions/02-application-layer)).
+::: details 3. Design Hotstar for an IPL final: 30 million viewers, a live scorecard and a chat panel.
+- **Estimate first:** 30 M × 3 Mbps = 90 Tbps; with 6 s segments, about 5 million playlist and 5 million segment requests a second. Read: [How much traffic does one IPL match generate?](/sessions/video-streaming/09-ipl-traffic) in Case study: video streaming.
+- **Video path:** the encoder feeds transcoders that make the ladder, and a packager appends each finished segment to a live playlist that players reload. Read: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) and [Why store every film in several qualities?](/sessions/video-streaming/02-quality-ladder) in Case study: video streaming.
+- **CDN:** one cache key per segment with tokens checked at the edge, merged misses and an origin shield, segments cached for days and playlists for half a segment duration, several CDNs kept warm. Read: [How much traffic does one IPL match generate?](/sessions/video-streaming/09-ipl-traffic) and [What does Hotstar do when a CDN or a server struggles?](/sessions/video-streaming/10-steer-between-cdns) in Case study: video streaming.
+- **Scorecard:** the same for everyone but changing every ball, so a CDN can serve it a few seconds at a time; protect the key behind it from a stampede. Read: [When is a CDN worth paying for?](/sessions/caching-sharding/02-cdn-worth-it) and [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) in Caching and sharding.
+- **Chat:** WebSockets to connection servers, messages stored by room. One match room is one hot key, so serve its recent messages from replicas or a cache. Read: [How does a chat message reach the other phone?](/sessions/application-layer/10-chat-delivery) in Application layer protocols; [Should chat messages be sharded by user or by conversation?](/sessions/replication-cap-quorums/02-chat-shard-key) in Replication, CAP and quorums.
+- **Degrade by plan:** the video must play; slow the scorecard and serve a static homepage from the CDN if backends fall over. Read: [What does Hotstar do when a CDN or a server struggles?](/sessions/video-streaming/10-steer-between-cdns) in Case study: video streaming.
+- **Twist:** chat announces a wicket 15 seconds before viewers see it. Ordinary HLS runs 10 to 20 s behind live; shorter segments or Low-Latency HLS cut the gap and multiply requests. Read: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming.
 :::
 
-::: details 4. Bitebuddy launches in Singapore. Design the multi-region version of the order system.
-- **Routing users** ([Session 2](./sessions/02-application-layer)): geo DNS with a short TTL and health checks sends users to the nearest region and fails over without waiting a day for caches.
-- **Sharding** ([Session 5](./sessions/05-caching-sharding), [Session 6](./sessions/06-hld-fundamentals-3)): shard orders by user or restaurant city so most requests stay in one region. Name the queries that cross regions and say how they run (scatter-gather, or an analytics store).
-- **Replication and latency** ([Session 6](./sessions/06-hld-fundamentals-3)): a majority write across regions adds roughly 70 ms per write. Keep each shard led from its own region, copy to others asynchronously, and keep wallets in a home region with synchronous or majority writes.
-- **Load balancing the shards** ([Session 4](./sessions/04-hld-fundamentals-2)): consistent hashing with virtual nodes inside each region, so adding a node moves about 1/N of keys.
-- **Twist**: a regional partition splits Singapore from Mumbai. Answer per feature: menu and tracking stay available with stale data, and wallet spending refuses on the side without a majority.
+::: details 4. Design a coding contest's live leaderboard: tens of thousands of participants, many on hostel Wi-Fi, submissions judged all contest long.
+- **Submissions:** shard by `user_id`, after checking it against the four tests. Small tables every shard reads, like `problems`, are copied whole to every machine. Read: [How do you split a database that outgrew one machine?](/sessions/caching-sharding/09-split-by-what) and [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding.
+- **Leaderboard:** it needs every shard, so a scheduled job builds it and a cache serves it, with no TTL and an alert when the copy gets too old. Read: [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) and [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) in Caching and sharding.
+- **Score now, rank later:** show a participant's own score as soon as it's judged, and ranks at the next rebuild, with a countdown to it. Read: [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) in Caching and sharding.
+- **App servers:** stateless behind a load balancer; scale up first while one bigger machine fits. Read: [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) and [Should you buy a bigger server or add more servers?](/sessions/scaling-consistent-hashing/05-bigger-or-more) in WebRTC, scaling and consistent hashing.
+- **Rate limits:** per account, since a whole hostel shares one public IP. Read: [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip) in Network fundamentals.
+- **Submissions must not vanish:** replicate each shard and confirm after a majority holds the write; make resubmits safe with a request ID. Read: [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) in Replication, CAP and quorums; [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
+- **Twist:** the rebuild lock expires after 30 seconds, but under load a rebuild takes 45. A second rebuild starts, and the first can delete the second's lock and publish older ranks over newer ones. Use a lock that outlasts the slowest rebuild, a token check on release, and refuse a snapshot older than the stored one. Read: [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) in Caching and sharding.
 :::
 
-::: details 5. Add video support calls between a customer and a delivery partner, then extend them to a group call with the restaurant.
-- **Two people** ([Session 4](./sessions/04-hld-fundamentals-2), [Session 1](./sessions/01-network-fundamentals)): signaling over WebSocket or HTTPS, STUN to learn public addresses (both sides are behind NAT), ICE to pick a path, media over UDP after hole punching, and a TURN relay when it fails, such as the partner on carrier-grade NAT.
-- **Why UDP** ([Session 2](./sessions/02-application-layer)): a late frame is useless, so skipping is better than waiting.
-- **Three people**: a mesh of 3 is only 3 links, so it still works. At 8 people it needs 28 links and 7 uploads each, so move to an SFU and shard rooms across SFUs by room ID.
-- **Fallback** ([Session 7](./sessions/07-case-study)): if the group is large and one-way, as in a live demo, use HLS to the audience and keep WebRTC only for the speakers.
-- **Twist**: the partner's data is poor. Let the SFU send a lower quality layer to that device, and fall back to audio only before dropping the call.
+::: details 5. Design UPI-style payments for a bank, then expand from India to Singapore.
+- **Retries:** one request ID per payment, stored in the same transaction as the debit, so a retry gets the first result back. Read: [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
+- **Shard key from the requests:** transfer, check balance, list my accounts, transaction history. Shard by user ID, and store each transfer on the sender's shard and on the receiver's. Read: [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding.
+- **One transfer, two shards:** the debit and the credit must commit together, which takes a cross-shard protocol such as two-phase commit. The history rows can follow from a record saved with the transfer, unique on owner plus transfer ID. Read: [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding; [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
+- **Show vs spend:** a balance screen may be stale; the debit is one conditional update on the leader, so a stale screen can't lead to overspending. Read: [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) in Replication, CAP and quorums.
+- **No shortcuts for money:** never write-back for top-ups, and read balances from the primary. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding.
+- **Durability:** confirm after a majority holds the write, with Raft-style elections. Read: [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) and [Can a follower that missed a confirmed write become leader?](/sessions/replication-cap-quorums/10-missed-write) in Replication, CAP and quorums.
+- **Second region:** route users with DNS health checks and short TTLs, lead each account from its home region, and keep that region's majority at home so a write doesn't cross the sea. Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) in Application layer protocols; [Why can't replicas be fresh, fast and always answering?](/sessions/replication-cap-quorums/05-fresh-fast-available) in Replication, CAP and quorums.
+- **Twist:** a partition cuts Singapore off from India. Singapore's replicas of India-led accounts can still show balances, maybe stale, but can't confirm debits for them. Read: [Why can't replicas be fresh, fast and always answering?](/sessions/replication-cap-quorums/05-fresh-fast-available) and [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) in Replication, CAP and quorums.
+:::
+
+::: details 6. Design live classes like this course's: one-to-one mentor calls, a 50-person interactive class, a 5,000-viewer broadcast, and recordings.
+- **One-to-one:** signalling through your server, STUN for public addresses (both sides sit behind NAT), ICE to find a working pair, and TURN when no direct pair works. Read: [How does a call find a working path between two phones?](/sessions/scaling-consistent-hashing/03-call-setup) in WebRTC, scaling and consistent hashing; [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip) in Network fundamentals.
+- **UDP for media:** a frame that arrives late is useless, so skipping beats waiting. Read: [Why does one lost packet freeze a video call?](/sessions/application-layer/02-video-call-freeze) in Application layer protocols.
+- **50 people:** an SFU with simulcast, an MCU only for dial-in, and rooms spread over SFUs by hashing the room ID onto a ring. Read: [What happens when ten people join the same call?](/sessions/scaling-consistent-hashing/04-group-calls) and [How does a hash ring keep most users in place?](/sessions/scaling-consistent-hashing/08-hash-ring) in WebRTC, scaling and consistent hashing.
+- **5,000 viewers who mostly watch:** keep the speakers on the SFU and send everyone else HLS from a CDN, 10 to 20 s behind, or Low-Latency HLS for less. Read: [What happens when ten people join the same call?](/sessions/scaling-consistent-hashing/04-group-calls) in WebRTC, scaling and consistent hashing; [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming.
+- **Recordings:** an upload service, object storage plus a metadata database, a queue and transcoding workers that make the ladder. Read: [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline) and [Where should a streaming platform store its data?](/sessions/video-streaming/04-where-video-lives) in Case study: video streaming.
+- **Twist:** a student walks from hostel Wi-Fi onto mobile data mid-call. The call usually needs an ICE restart through signalling; if the signalling server is down at that moment, the call drops. Read: [How does a call find a working path between two phones?](/sessions/scaling-consistent-hashing/03-call-setup) in WebRTC, scaling and consistent hashing.
+:::
+
+::: details 7. Design Instagram Reels: uploads, playback, and the view and like counts on a reel that goes viral.
+- **Upload:** pre-signed URLs straight to the bucket, a queue, and transcoding workers. Read: [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline) in Case study: video streaming.
+- **Playback:** segments in object storage, metadata in a database, a CDN in front, the player choosing a rung per segment. Read: [Where should a streaming platform store its data?](/sessions/video-streaming/04-where-video-lives) and [Why cut every film into short pieces?](/sessions/video-streaming/03-cut-into-segments) in Case study: video streaming.
+- **View counts:** `INCR` in the cache and a flush job every minute, accepting that a cache crash loses up to one interval of views and a flush job that dies mid-batch loses that batch. Decide first what counts as a view. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding.
+- **Likes:** the record that you liked a reel is durable; the number beside the heart can lag. Split a hot like counter into sub-keys on different shards. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding; [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
+- **Counter cluster:** counters placed with consistent hashing, so the flush job must visit every server. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding; [How does a hash ring keep most users in place?](/sessions/scaling-consistent-hashing/08-hash-ring) in WebRTC, scaling and consistent hashing.
+- **Twist:** the database has three replicas, and the cache server holding the counts, only in RAM and with no copy of its own, crashes. Every view since the last flush is gone, because those counts never reached the database for any replica to copy. Read: [What survives if the whole server is destroyed?](/sessions/replication-cap-quorums/04-destroyed-server) in Replication, CAP and quorums.
 :::
