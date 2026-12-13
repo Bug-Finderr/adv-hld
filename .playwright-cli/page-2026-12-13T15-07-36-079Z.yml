@@ -1,0 +1,318 @@
+- generic [ref=f5e3]:
+  - link "Skip to content" [ref=f5e4] [cursor=pointer]:
+    - /url: "#VPContent"
+  - banner:
+    - generic:
+      - generic:
+        - generic:
+          - link "Advanced HLD, read not watched" [ref=f5e6] [cursor=pointer]:
+            - /url: /adv-hld/
+          - generic [ref=f5e8]:
+            - generic [ref=f5e9]:
+              - link "Session 4" [ref=f5e10] [cursor=pointer]:
+                - /url: /adv-hld/sessions/scaling-consistent-hashing/
+              - generic [ref=f5e12]:
+                - link "1. Why can't a video call run over a WebSocket?" [ref=f5e13] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/01-video-over-websocket
+                - link "2. Why can't two phones just send each other packets?" [ref=f5e19] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/02-phone-to-phone
+                - link "3. How does a call find a working path between two phones?" [ref=f5e25] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/03-call-setup
+                - link "4. What happens when ten people join the same call?" [ref=f5e31] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/04-group-calls
+                - link "5. Should you buy a bigger server or add more servers?" [ref=f5e37] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/05-bigger-or-more
+                - link "6. Why is adding app servers easy but splitting a database hard?" [ref=f5e43] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/06-stateless-or-stateful
+                - link "7. How do you decide which shard holds each user?" [ref=f5e49] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/07-pick-a-shard
+                - link "8. How does a hash ring keep most users in place?" [ref=f5e55] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/08-hash-ring
+                - link "9. What stops one dead shard from taking down the next?" [ref=f5e61] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/09-virtual-nodes
+                - link "10. What can virtual nodes still get wrong?" [ref=f5e67] [cursor=pointer]:
+                  - /url: /adv-hld/sessions/scaling-consistent-hashing/10-vnode-limits
+              - generic [ref=f5e73]: Unit 4 of 10 · 7 min
+            - button "Search" [ref=f5e76] [cursor=pointer]:
+              - generic [ref=f5e80]:
+                - generic [ref=f5e81]: Ctrl
+                - generic [ref=f5e82]: K
+            - navigation "Main Navigation" [ref=f5e83]:
+              - link "Sessions" [ref=f5e85] [cursor=pointer]:
+                - /url: /adv-hld/
+              - link "Basics" [ref=f5e87] [cursor=pointer]:
+                - /url: /adv-hld/basics
+              - link "Glossary" [ref=f5e89] [cursor=pointer]:
+                - /url: /adv-hld/glossary
+              - link "Interview bank" [ref=f5e91] [cursor=pointer]:
+                - /url: /adv-hld/interview-bank
+            - switch "Switch to dark theme" [ref=f5e94] [cursor=pointer]
+  - generic [ref=f5e100]:
+    - banner [ref=f5e101]:
+      - paragraph [ref=f5e102]:
+        - link "Session 4 · WebRTC, scaling and consistent hashing" [ref=f5e103] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/
+        - generic [ref=f5e104]: Unit 4 of 10 · 7 min
+      - heading "What happens when ten people join the same call?" [level=1] [ref=f5e105]
+    - generic [aria-hidden]:
+      - generic:
+        - generic: Peer 1
+        - generic: Peer 2
+        - generic: SFU
+        - generic: Peer 3
+        - generic: Peer 4
+    - generic [ref=f5e107]:
+      - generic [ref=f5e108]:
+        - generic [ref=f5e109]:
+          - paragraph [ref=f5e110]: "A student asked how this class itself works, assuming the call had many viewers. The lecturer said this one doesn't, but an online class often has 400, 500 or even 1,000 students watching, and that is the easy case, because there is one source. One person's camera goes out and everyone receives a copy. A group call is harder: everyone has a camera on, so every person is a source and a viewer at once."
+          - paragraph [ref=f5e111]:
+            - text: Take ten classmates on a study call, using the peer-to-peer design from
+            - link "How does a call find a working path between two phones?" [ref=f5e112] [cursor=pointer]:
+              - /url: /adv-hld/sessions/scaling-consistent-hashing/03-call-setup
+            - text: for every pair. Peer 1 has to send its own video to each of the others separately. The lanes show four of the ten.
+        - figure [ref=f5e113]:
+          - 'img "note sfu: not used in a mesh; p1 -> p2: my video; p1 -> p3: my video; p1 -> p4: my video; bad p1: 9 uploads; p2 -> p1: video; p3 -> p1: video; p4 -> p1: video" [ref=f5e114]':
+            - img [aria-hidden] [ref=f5e115]:
+              - generic [ref=f5e116]: not used in a mesh
+              - generic [ref=f5e120]: my video
+              - generic [ref=f5e122]: my video
+              - generic [ref=f5e124]: my video
+              - generic [ref=f5e126]: 9 uploads
+              - generic [ref=f5e130]: video
+              - generic [ref=f5e132]: video
+              - generic [ref=f5e134]: video
+        - complementary [ref=f5e137]:
+          - paragraph [ref=f5e138]: Predict first
+          - paragraph [ref=f5e139]: With ten people, how many direct connections does the call need in total, and how many copies of its own video does each phone upload?
+      - blockquote [ref=f5e140]:
+        - paragraph [ref=f5e141]: In a mesh every phone uploads its video once per other person; an SFU takes one upload from each phone and does the copying itself.
+      - heading [level=2] [ref=f5e142]:
+        - text: "Mesh: everyone sends to everyone"
+        - 'link "Permalink to \"Mesh: everyone sends to everyone\"" [ref=f5e143] [cursor=pointer]':
+          - /url: "#mesh-everyone-sends-to-everyone"
+          - text: "#"
+      - generic [ref=f5e144]:
+        - generic [ref=f5e145]:
+          - paragraph [ref=f5e146]:
+            - text: When every pair of people has its own direct connection, the call is a
+            - strong [ref=f5e147]: mesh
+            - text: . Drawn as a graph, with people as nodes and connections as edges, it is a
+            - strong [ref=f5e148]: complete graph
+            - text: ": every node is linked to every other, the most edges a graph of that size can have."
+          - paragraph [ref=f5e149]:
+            - text: "Count the edges. Each of n people connects to the n-1 others, which gives n(n-1). That counts every link twice, once from each end, so halve it:"
+            - strong [ref=f5e150]: n(n-1)/2
+            - text: . Six people need 15 connections. Ten need 45. Each phone also uploads n-1 copies of its video, one per connection, and receives n-1 streams.
+        - figure [ref=f5e151]:
+          - figure "Board · 1:02:20 Three laptops and three phones in a mesh. A full mesh of six needs 15 links; the board shows 13, because the left-hand phone never got lines to the right-hand laptop and the lower-right phone." [ref=f5e152]:
+            - button "Three laptops and three phones in a mesh. A full mesh of six needs 15 links; the board shows 13, because the left-hand phone never got lines to the right-hand laptop and the lower-right phone. Open full size" [ref=f5e153] [cursor=pointer]:
+              - img "Three laptops and three phones in a mesh. A full mesh of six needs 15 links; the board shows 13, because the left-hand phone never got lines to the right-hand laptop and the lower-right phone." [ref=f5e154]
+              - generic [ref=f5e155]: Open full size
+        - paragraph [ref=f5e158]: Connections grow with the square of the call size, but the number that hurts first is each phone's upload. Suppose one camera stream takes 1.5 Mbps (megabits per second), a rough figure for a 720p call; real apps adapt between a few hundred kbps (kilobits per second) and a few Mbps. In a ten-person mesh every phone uploads 9 × 1.5 = 13.5 Mbps and decodes nine incoming videos. Most home and mobile connections upload far less than they download, so the upload usually runs out first, and decoding nine videos strains the phone's processor and battery too.
+      - generic [ref=f5e159]:
+        - generic [ref=f5e160]:
+          - paragraph [ref=f5e161]: The lecturer said that is why early video calls were one-on-one, perhaps with one more person, while Google Meet now takes hundreds and Zoom more. At 100 people a mesh would need 4,950 links, and every phone would have to upload 148.5 Mbps.
+          - paragraph [ref=f5e162]: "Mesh still suits a call of two or three: it needs no media server, only a TURN server to relay media for any pair that can't connect directly."
+        - figure "Mesh, one 1.5 Mbps stream per camera" [ref=f5e163]:
+          - table [ref=f5e165]:
+            - rowgroup [ref=f5e166]:
+              - row [ref=f5e167]:
+                - columnheader "People" [ref=f5e168]
+                - columnheader "Links" [ref=f5e169]
+                - columnheader "Copies sent" [ref=f5e170]
+                - columnheader "Upload" [ref=f5e171]
+            - rowgroup [ref=f5e172]:
+              - row [ref=f5e173]:
+                - cell "2" [ref=f5e174]
+                - cell "1" [ref=f5e175]
+                - cell "1" [ref=f5e176]
+                - cell "1.5 Mbps" [ref=f5e177]
+              - row [ref=f5e178]:
+                - cell "3" [ref=f5e179]
+                - cell "3" [ref=f5e180]
+                - cell "2" [ref=f5e181]
+                - cell "3 Mbps" [ref=f5e182]
+              - row [ref=f5e183]:
+                - cell "6" [ref=f5e184]
+                - cell "15" [ref=f5e185]
+                - cell "5" [ref=f5e186]
+                - cell "7.5 Mbps" [ref=f5e187]
+              - row [ref=f5e188]:
+                - cell "10" [ref=f5e189]
+                - cell "45" [ref=f5e190]
+                - cell "9" [ref=f5e191]
+                - cell "13.5 Mbps" [ref=f5e192]
+              - row [ref=f5e193]:
+                - cell "100" [ref=f5e194]
+                - cell "4,950" [ref=f5e195]
+                - cell "99" [ref=f5e196]
+                - cell "148.5 Mbps" [ref=f5e197]
+      - heading [level=2] [ref=f5e198]:
+        - text: Each phone sends once, to an SFU
+        - link "Permalink to \"Each phone sends once, to an SFU\"" [ref=f5e199] [cursor=pointer]:
+          - /url: "#each-phone-sends-once-to-an-sfu"
+          - text: "#"
+      - generic [ref=f5e200]:
+        - generic [ref=f5e201]:
+          - paragraph [ref=f5e202]:
+            - text: To get past a handful of people, WebRTC apps bring a server back. Every phone opens one connection, to a
+            - strong [ref=f5e203]: selective forwarding unit (SFU)
+            - text: ", and uploads its video once. The SFU forwards each incoming stream to the others without decoding it. \"Selective\" because it chooses what each person receives: the people on their screen, the current speaker, nothing they have hidden. The lecturer put it as the server selecting which device gets what data."
+          - paragraph [ref=f5e204]:
+            - text: "The graph changes shape. Instead of n(n-1)/2 links there are n, each from a phone to the SFU: a"
+            - strong [ref=f5e205]: star
+            - text: ", with every link meeting at one hub. The lecturer called it a tree, which is also true, since a star is one kind of tree; \"star\" adds that everything passes through one point."
+        - figure [ref=f5e206]:
+          - 'img "p1 -> sfu: my video, once; sfu -> p2: Peer 1''s video; sfu -> p3: Peer 1''s video; sfu -> p4: Peer 1''s video; p3 -> sfu: my video, once; sfu -> p1: Peer 3''s video; ok p1: one upload" [ref=f5e207]':
+            - img [aria-hidden] [ref=f5e208]:
+              - generic [ref=f5e209]: my video, once
+              - generic [ref=f5e211]: Peer 1's video
+              - generic [ref=f5e213]: Peer 1's video
+              - generic [ref=f5e215]: Peer 1's video
+              - generic [ref=f5e217]: my video, once
+              - generic [ref=f5e219]: Peer 3's video
+              - generic [ref=f5e221]: one upload
+      - generic [ref=f5e225]:
+        - generic [ref=f5e226]:
+          - paragraph [ref=f5e227]: The SFU takes the copying off the phones; it doesn't make it disappear. In the ten-person call each phone now uploads 1.5 Mbps instead of 13.5, and still downloads up to nine streams, which most connections handle better than uploads. The SFU receives ten streams and sends up to 90, about 135 Mbps out for one call. That bill now belongs to the company running the SFU. Sending fewer or smaller streams to each person is how it keeps the bill down.
+          - paragraph [ref=f5e228]: "Reaching an SFU is also easier than reaching a peer. The SFU has a public address and is waiting for connections, so each phone only connects outward, which nearly every network allows; a very strict one may still need TURN to reach it. The phones still run the setup from the previous unit: ICE checks to find a working path, then a DTLS handshake that agrees the keys for SRTP, the encrypted media stream. But no hole has to be punched between two home networks."
+          - paragraph [ref=f5e229]:
+            - text: This looks like the first design in
+            - link "Why can't a video call run over a WebSocket?" [ref=f5e230] [cursor=pointer]:
+              - /url: /adv-hld/sessions/scaling-consistent-hashing/01-video-over-websocket
+            - text: ", where every frame went through one server in the USA. The difference is what the server is for: an SFU forwards without re-encoding, saves each phone from sending many copies, and can be placed near the people on the call."
+        - figure [ref=f5e231]:
+          - 'figure "Board · 1:04:10 The same six devices after the change: each has one two-way link to the SFU in the middle, which picks what to forward to whom." [ref=f5e232]':
+            - 'button "The same six devices after the change: each has one two-way link to the SFU in the middle, which picks what to forward to whom. Open full size" [ref=f5e233] [cursor=pointer]':
+              - 'img "The same six devices after the change: each has one two-way link to the SFU in the middle, which picks what to forward to whom." [ref=f5e234]'
+              - generic [ref=f5e235]: Open full size
+      - heading [level=2] [ref=f5e237]:
+        - text: "Simulcast: one sender, several qualities"
+        - 'link "Permalink to \"Simulcast: one sender, several qualities\"" [ref=f5e238] [cursor=pointer]':
+          - /url: "#simulcast-one-sender-several-qualities"
+          - text: "#"
+      - generic [ref=f5e239]:
+        - generic [ref=f5e240]:
+          - paragraph [ref=f5e241]: One person on the call has a weak phone on a slow network. It can't take nine HD streams. The SFU can't shrink an ordinary single-quality stream either, because that would mean decoding and re-encoding it, exactly what it avoids.
+          - paragraph [ref=f5e242]:
+            - text: So the sender helps. With
+            - strong [ref=f5e243]: simulcast
+            - text: ", each phone uploads its video at two or three qualities at once, say 1.5 Mbps, 500 kbps and 150 kbps. The SFU forwards whichever copy suits each viewer: the top one for the speaker on a big screen, the small one for thumbnails and weak phones. The sender's upload grows to about 2.15 Mbps in this example, far below a mesh's 13.5."
+        - figure "Peer 1 sends three qualities" [ref=f5e244]:
+          - generic [ref=f5e246]:
+            - generic [ref=f5e247]:
+              - generic [ref=f5e248]: Peer 1 uploads
+              - generic [ref=f5e249]:
+                - generic [ref=f5e250]: 1.5 Mbps
+                - generic [ref=f5e251]: 500 kbps
+                - generic [ref=f5e252]: 150 kbps
+            - generic [ref=f5e253]:
+              - generic [ref=f5e254]: to a laptop, Peer 1 speaking
+              - generic [ref=f5e255]: 1.5 Mbps
+            - generic [ref=f5e257]:
+              - generic [ref=f5e258]: to a weak phone
+              - generic [ref=f5e259]: 150 kbps
+            - paragraph [ref=f5e261]: the SFU picks a copy per viewer; it never re-encodes
+      - group [ref=f5e262]:
+        - 'generic "Another way: layered video SVC VP9 AV1" [ref=f5e263] [cursor=pointer]':
+          - generic [ref=f5e264]: "Another way: layered video"
+          - generic [ref=f5e265]:
+            - generic [ref=f5e266]: SVC
+            - generic [ref=f5e267]: VP9
+            - generic [ref=f5e268]: AV1
+      - heading [level=2] [ref=f5e269]:
+        - text: "The third option: mix it on the server"
+        - 'link "Permalink to \"The third option: mix it on the server\"" [ref=f5e270] [cursor=pointer]':
+          - /url: "#the-third-option-mix-it-on-the-server"
+          - text: "#"
+      - generic [ref=f5e271]:
+        - generic [ref=f5e272]:
+          - paragraph [ref=f5e273]:
+            - text: An SFU still sends each person up to n-1 streams to decode. A
+            - strong [ref=f5e274]: multipoint control unit (MCU)
+            - text: ", in its usual mixing form, goes further. It decodes every incoming stream, combines the videos into one picture, usually a grid, mixes the audio, re-encodes, and sends each person one stream. Each person's audio mix usually leaves out their own voice."
+          - paragraph [ref=f5e275]:
+            - text: "For the phones this is usually the cheapest design: one upload, one download, one decode. For the server it is the most expensive. Decoding every incoming stream and encoding a mix for every call takes a lot of processing, adds delay, loses some quality in the re-encode, and fixes the layout on the server. That is why SFUs are the common choice for group calls; mixing still suits clients that can take only one stream, such as phone dial-in."
+            - link "RFC 7667" [ref=f5e276] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc7667
+            - text: describes all three shapes.
+        - figure "Three ways to run a call of n people" [ref=f5e277]:
+          - table [ref=f5e279]:
+            - rowgroup [ref=f5e280]:
+              - row [ref=f5e281]:
+                - columnheader [ref=f5e282]
+                - columnheader "Mesh" [ref=f5e283]
+                - columnheader "SFU" [ref=f5e284]
+                - columnheader "MCU" [ref=f5e285]
+            - rowgroup [ref=f5e286]:
+              - row [ref=f5e287]:
+                - cell "Phone sends" [ref=f5e288]
+                - cell "n-1 streams" [ref=f5e289]
+                - cell "1, or 2 to 3 copies" [ref=f5e290]
+                - cell "1" [ref=f5e291]
+              - row [ref=f5e292]:
+                - cell "Phone gets" [ref=f5e293]
+                - cell "n-1 streams" [ref=f5e294]
+                - cell "up to n-1, picked by the SFU" [ref=f5e295]
+                - cell "1 mixed stream" [ref=f5e296]
+              - row [ref=f5e297]:
+                - cell "Server work" [ref=f5e298]
+                - cell "none for media" [ref=f5e299]
+                - cell "forwards without re-encoding" [ref=f5e300]
+                - cell "mixes every stream" [ref=f5e301]
+              - row [ref=f5e302]:
+                - cell "Added delay" [ref=f5e303]
+                - cell "none" [ref=f5e304]
+                - cell "one hop" [ref=f5e305]
+                - cell "one hop, plus mixing" [ref=f5e306]
+              - row [ref=f5e307]:
+                - cell "Fits" [ref=f5e308]
+                - cell "2 or 3 people" [ref=f5e309]
+                - cell "most group calls" [ref=f5e310]
+                - cell "weak phones, dial-in" [ref=f5e311]
+      - heading [level=2] [ref=f5e312]:
+        - text: What if the SFU crashes?
+        - link "Permalink to \"What if the SFU crashes?\"" [ref=f5e313] [cursor=pointer]:
+          - /url: "#what-if-the-sfu-crashes"
+          - text: "#"
+      - generic [ref=f5e314]:
+        - paragraph [ref=f5e316]: In a one-to-one peer-to-peer call the server only helped with setup. If it goes down mid-call, media keeps flowing between the two phones, Peer 1 and Peer 2 (the class's A and B), until something needs a new signalling message. In an SFU call every stream passes through the SFU. If it crashes, everyone loses everyone at the same moment.
+        - figure [ref=f5e317]:
+          - 'img "p1 -> sfu: my video; sfu -> p2: Peer 1''s video; bad sfu: crashed; p1 -x sfu: my video; p3 -x sfu: my video; bad p2: nothing arrives" [ref=f5e318]':
+            - img [aria-hidden] [ref=f5e319]:
+              - generic [ref=f5e320]: my video
+              - generic [ref=f5e322]: Peer 1's video
+              - generic [ref=f5e324]: crashed
+              - generic [ref=f5e328]:
+                - generic [ref=f5e329]: my video
+                - generic [ref=f5e330]: ✕
+              - generic [ref=f5e331]:
+                - generic [ref=f5e332]: my video
+                - generic [ref=f5e333]: ✕
+              - generic [ref=f5e334]: nothing arrives
+        - paragraph [ref=f5e339]: "Media stays down until the service recovers, and how depends on how it was built. The app may move every phone to another SFU through signalling, each phone redoing ICE and DTLS with it, or people may have to rejoin. That is the trade: the mesh had no single point of failure but could not grow, and the SFU grows but is one."
+      - group [ref=f5e340]:
+        - generic "Check yourself A five-person call runs as a mesh with 1.5 Mbps per camera. How many connections are there, and how much does each phone upload? What changes with an SFU?" [ref=f5e341] [cursor=pointer]:
+          - generic [ref=f5e342]: Check yourself
+          - generic [ref=f5e343]: A five-person call runs as a mesh with 1.5 Mbps per camera. How many connections are there, and how much does each phone upload? What changes with an SFU?
+      - group [ref=f5e344]:
+        - generic "Check yourself A six-person call runs through an SFU, and the SFU crashes. Separately, a one-to-one peer-to-peer call loses its signalling server. What happens to each?" [ref=f5e345] [cursor=pointer]:
+          - generic [ref=f5e346]: Check yourself
+          - generic [ref=f5e347]: A six-person call runs through an SFU, and the SFU crashes. Separately, a one-to-one peer-to-peer call loses its signalling server. What happens to each?
+      - group [ref=f5e348]:
+        - generic "Check yourself A twelve-person call includes one participant on an old phone with a slow connection. Which design is kindest to that phone, and what does each design cost?" [ref=f5e349] [cursor=pointer]:
+          - generic [ref=f5e350]: Check yourself
+          - generic [ref=f5e351]: A twelve-person call includes one participant on an old phone with a slow connection. Which design is kindest to that phone, and what does each design cost?
+    - contentinfo [ref=f5e352]:
+      - generic [ref=f5e353]:
+        - button "Mark unit done" [ref=f5e354] [cursor=pointer]
+        - paragraph [ref=f5e357]: Tap when you could explain this to a friend.
+      - navigation "Units" [ref=f5e358]:
+        - link "Previous How does a call find a working path between two phones?" [ref=f5e359] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/03-call-setup
+          - generic [ref=f5e360]: Previous
+          - text: How does a call find a working path between two phones?
+        - link "Next · Unit 5 Should you buy a bigger server or add more servers?" [ref=f5e361] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/05-bigger-or-more
+          - generic [ref=f5e362]: Next · Unit 5
+          - text: Should you buy a bigger server or add more servers?

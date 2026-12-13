@@ -1,0 +1,357 @@
+- generic [ref=f2e3]:
+  - link "Skip to content" [ref=f2e4] [cursor=pointer]:
+    - /url: "#VPContent"
+  - banner:
+    - generic:
+      - generic:
+        - generic:
+          - link "Advanced HLD, read not watched" [ref=f2e6] [cursor=pointer]:
+            - /url: /adv-hld/
+          - generic [ref=f2e8]:
+            - button "Search" [ref=f2e11] [cursor=pointer]:
+              - generic [ref=f2e15]:
+                - generic [ref=f2e16]: Ctrl
+                - generic [ref=f2e17]: K
+            - navigation "Main Navigation" [ref=f2e18]:
+              - link "Sessions" [ref=f2e20] [cursor=pointer]:
+                - /url: /adv-hld/
+              - link "Basics" [ref=f2e22] [cursor=pointer]:
+                - /url: /adv-hld/basics
+              - link "Glossary" [ref=f2e24] [cursor=pointer]:
+                - /url: /adv-hld/glossary
+              - link "Interview bank" [ref=f2e26] [cursor=pointer]:
+                - /url: /adv-hld/interview-bank
+            - switch "Switch to dark theme" [ref=f2e29] [cursor=pointer]
+  - generic [ref=f2e35]:
+    - banner [ref=f2e36]:
+      - paragraph [ref=f2e37]:
+        - link "Session 5 · Caching and sharding" [ref=f2e38] [cursor=pointer]:
+          - /url: /adv-hld/sessions/caching-sharding/
+        - generic [ref=f2e39]: Unit 4 of 10 · 7 min
+      - generic [ref=f2e40]:
+        - generic "1. Where can a copy of the data live?" [ref=f2e41]
+        - generic "2. When is a CDN worth paying for?" [ref=f2e47]
+        - generic "3. Can another server see what this server cached?" [ref=f2e53]
+        - generic "4. What do you throw out when the cache is full?" [ref=f2e59]
+        - generic "5. Why did the app show the old price?" [ref=f2e65]
+        - generic "6. What could go wrong if cached copies just expire?" [ref=f2e71]
+        - generic "7. What happens when a thousand requests miss at once?" [ref=f2e77]
+        - generic "8. How do you count views without drowning the database?" [ref=f2e83]
+        - generic "9. How do you split a database that outgrew one machine?" [ref=f2e89]
+        - generic "10. Which key avoids asking every shard?" [ref=f2e95]
+        - generic [ref=f2e101]: 0 of 10 done
+      - heading "What do you throw out when the cache is full?" [level=1] [ref=f2e102]
+    - generic [aria-hidden]:
+      - generic:
+        - generic: Phone
+        - generic: App server
+        - generic: Cache
+        - generic: Database
+    - generic [ref=f2e104]:
+      - generic [ref=f2e105]:
+        - paragraph [ref=f2e107]: A food delivery app keeps menus, restaurant pages and computed stats in a cache with 5 GB of RAM. Everything it would like to keep there adds up to 12 GB. A customer opens a menu nobody has asked for in a while. The cache misses, the app reads the menu from the database, and goes to store it. There is no room.
+        - figure [ref=f2e108]:
+          - 'img "phone -> app: open menu; app -> cache: get menu:4; cache --> app: miss; app -> db: read menu:4; db --> app: menu; app -> cache: set menu:4; bad cache: no room; cache -> cache: evict something" [ref=f2e109]':
+            - img [aria-hidden] [ref=f2e110]:
+              - generic [ref=f2e111]: open menu
+              - generic [ref=f2e113]: get menu:4
+              - generic [ref=f2e115]: miss
+              - generic [ref=f2e117]: read menu:4
+              - generic [ref=f2e119]: menu
+              - generic [ref=f2e121]: set menu:4
+              - generic [ref=f2e123]: no room
+              - generic [ref=f2e127]: evict something
+        - complementary [ref=f2e131]:
+          - paragraph [ref=f2e132]: Predict first
+          - paragraph [ref=f2e133]: Which entry would you delete to make room, and how would you know it's the right one?
+      - heading [level=2] [ref=f2e134]:
+        - text: Why a cache fills up
+        - link "Permalink to \"Why a cache fills up\"" [ref=f2e135] [cursor=pointer]:
+          - /url: "#why-a-cache-fills-up"
+          - text: "#"
+      - paragraph [ref=f2e136]:
+        - text: A cache earns its place through the four savings in
+        - link "Where can a copy of the data live?" [ref=f2e137] [cursor=pointer]:
+          - /url: /adv-hld/sessions/caching-sharding/01-where-copies-live
+        - text: ". The class then turned it around: every solution brings its own problems. When the lecturer asked for caching's problems, the first answers were more benefits, and he pointed out those were solutions, not problems. The two real ones are limited space, which this unit covers, and stale data, which the"
+        - link "next unit" [ref=f2e138] [cursor=pointer]:
+          - /url: /adv-hld/sessions/caching-sharding/05-stale-price
+        - text: takes on.
+      - blockquote [ref=f2e139]:
+        - paragraph [ref=f2e140]: A cache always has limited capacity, because RAM costs far more than disk.
+      - generic [ref=f2e141]:
+        - generic [ref=f2e142]:
+          - paragraph [ref=f2e143]: "Keeping your whole database in RAM means paying for the data twice: once on disk and once in memory that costs many times more per gigabyte. You can always buy more RAM; the lecturer's point is that the bill grows fast. So a cache holds a slice of the data, and sooner or later something must go."
+          - paragraph [ref=f2e144]:
+            - text: Deciding what to remove to make space is called
+            - strong [ref=f2e145]: eviction
+            - text: . The rule you use is the
+            - strong [ref=f2e146]: eviction policy
+            - text: . The goal is to delete the entry least likely to be asked for again. Delete something that will be asked for in a minute and you have sabotaged your own cache.
+          - paragraph [ref=f2e147]:
+            - text: Limited space hurts most when the data people actually read, the
+            - strong [ref=f2e148]: hot set
+            - text: ", is bigger than the cache. In the class's example, 5 GB of the 12 GB gets nearly all the reads and the other 7 GB is rarely touched, so a 5 GB cache serves almost everyone and eviction mostly throws out cold entries. (Keys and bookkeeping take memory too, so in practice you want the hot set comfortably smaller than the cache, not equal to it.)"
+        - figure [ref=f2e149]:
+          - figure "Board · 0:55:10 5 GB of cache against 12 GB of data; LRU underlined; the LFU counterexample on the right." [ref=f2e150]:
+            - button "5 GB of cache against 12 GB of data; LRU underlined; the LFU counterexample on the right. Open full size" [ref=f2e151] [cursor=pointer]:
+              - img "5 GB of cache against 12 GB of data; LRU underlined; the LFU counterexample on the right." [ref=f2e152]
+              - generic [ref=f2e153]: Open full size
+      - heading [level=2] [ref=f2e155]:
+        - text: Which entry goes?
+        - link "Permalink to \"Which entry goes?\"" [ref=f2e156] [cursor=pointer]:
+          - /url: "#which-entry-goes"
+          - text: "#"
+      - group [ref=f2e157]:
+        - generic "Which policy? LRU LFU FIFO" [ref=f2e158] [cursor=pointer]:
+          - generic [ref=f2e159]: Which policy?
+          - generic [ref=f2e160]:
+            - generic [ref=f2e161]: LRU
+            - generic [ref=f2e162]: LFU
+            - generic [ref=f2e163]: FIFO
+      - paragraph [ref=f2e164]: "LFU (least frequently used: evict the entry used the fewest times) sounds smart, so look at the class's counterexample. A cache holds ten videos: nine have millions of views, one has 100. LFU throws out the one with 100. But that video is in the cache because someone asked for it recently. Maybe it was uploaded five minutes ago and is about to go viral. A count says how many, not when. Real LFU implementations soften this by letting counts decay over time, so old popularity cannot protect a key forever."
+      - paragraph [ref=f2e165]:
+        - strong [ref=f2e166]: "LRU (least recently used: evict the entry used longest ago) is the usual starting point"
+        - text: ", and the class's default. It keeps what was used recently, which matches how most people browse. The exact version below is the one you code in interviews; real cache servers approximate it."
+      - group [ref=f2e167]:
+        - generic "How Redis does it maxmemory allkeys-lru sampling" [ref=f2e168] [cursor=pointer]:
+          - generic [ref=f2e169]: How Redis does it
+          - generic [ref=f2e170]:
+            - generic [ref=f2e171]: maxmemory
+            - generic [ref=f2e172]: allkeys-lru
+            - generic [ref=f2e173]: sampling
+      - paragraph [ref=f2e174]: If you suspect LRU is the problem, the class's advice is to look first at slow queries, schema design, client or CDN caching and your own algorithms. Swapping the policy rarely moves the needle.
+      - heading [level=2] [ref=f2e175]:
+        - text: How LRU works in O(1)
+        - link "Permalink to \"How LRU works in O(1)\"" [ref=f2e176] [cursor=pointer]:
+          - /url: "#how-lru-works-in-o-1"
+          - text: "#"
+      - generic [ref=f2e177]:
+        - generic [ref=f2e178]:
+          - paragraph [ref=f2e179]: This is a classic coding round question, and the assignment builds on it. O(1) means every call takes the same few steps, however many entries the cache holds. You need two structures working together.
+          - list [ref=f2e180]:
+            - listitem [ref=f2e181]:
+              - text: A
+              - strong [ref=f2e182]: hash map
+              - text: from each key to that key's node in a list, so finding the node takes one step.
+            - listitem [ref=f2e183]:
+              - text: A
+              - strong [ref=f2e184]: doubly linked list
+              - text: that keeps nodes in order of use, most recent first. On a hit, unlink the node and move it to the front. Each node knows both neighbours, so that is also one step. With only forward pointers you would have to walk from the front to find the node before it.
+            - listitem [ref=f2e185]: To evict, drop the node at the back and delete its key from the map.
+        - figure "How LRU works in O(1)" [ref=f2e186]:
+          - generic [ref=f2e188]:
+            - generic [ref=f2e189]:
+              - generic [ref=f2e190]: hash map
+              - generic [ref=f2e191]:
+                - generic [ref=f2e192]: menu:42
+                - generic [ref=f2e193]: menu:7
+                - generic [ref=f2e194]: menu:9
+            - generic [ref=f2e195]:
+              - generic [ref=f2e196]: list, before
+              - generic [ref=f2e197]:
+                - generic [ref=f2e198]: menu:42
+                - generic "linked both ways" [ref=f2e199]: ↔
+                - generic [ref=f2e200]: menu:7
+                - generic "linked both ways" [ref=f2e201]: ↔
+                - generic [ref=f2e202]: menu:9
+            - generic [ref=f2e203]:
+              - generic [ref=f2e204]: get menu:9
+              - generic [ref=f2e205]:
+                - generic [ref=f2e206]: menu:9
+                - generic "linked both ways" [ref=f2e207]: ↔
+                - generic [ref=f2e208]: menu:42
+                - generic "linked both ways" [ref=f2e209]: ↔
+                - generic [ref=f2e210]: menu:7
+            - paragraph [ref=f2e211]: a hit moves the node to the front; the back is what gets evicted
+      - generic [ref=f2e212]:
+        - generic [ref=f2e213]:
+          - paragraph [ref=f2e214]: Trace it with room for three entries. Cover the last column and call each row before you read it.
+          - paragraph [ref=f2e215]: "Steps 4 and 5 store nothing: a hit only changes the order. Then watch menu:3. It was stored after menu:1 and menu:2, yet it is the first to go, because both others were used again after it. LRU cares about the last use, not the order things were stored."
+          - paragraph [ref=f2e216]:
+            - text: Interviewers usually ask for
+            - code [ref=f2e217]: get
+            - text: and
+            - code [ref=f2e218]: put
+            - text: .
+            - code [ref=f2e219]: get
+            - text: looks the key up in the map and, on a hit, moves its node to the front.
+            - code [ref=f2e220]: put
+            - text: does the same for a key it finds; a new key gets a fresh node at the front, after a full cache drops the node at the back. Every move is one step, so both are O(1).
+        - figure "Trace, room for 3" [ref=f2e221]:
+          - table [ref=f2e223]:
+            - rowgroup [ref=f2e224]:
+              - row [ref=f2e225]:
+                - columnheader "Step" [ref=f2e226]
+                - columnheader "Request" [ref=f2e227]
+                - columnheader "Result" [ref=f2e228]
+                - columnheader "Cache after, most recent first" [ref=f2e229]
+            - rowgroup [ref=f2e230]:
+              - row [ref=f2e231]:
+                - cell "1" [ref=f2e232]
+                - cell "menu:1" [ref=f2e233]
+                - cell "miss, store" [ref=f2e234]
+                - cell "1" [ref=f2e235]
+              - row [ref=f2e236]:
+                - cell "2" [ref=f2e237]
+                - cell "menu:2" [ref=f2e238]
+                - cell "miss, store" [ref=f2e239]
+                - cell "2, 1" [ref=f2e240]
+              - row [ref=f2e241]:
+                - cell "3" [ref=f2e242]
+                - cell "menu:3" [ref=f2e243]
+                - cell "miss, store" [ref=f2e244]
+                - cell "3, 2, 1" [ref=f2e245]
+              - row [ref=f2e246]:
+                - cell "4" [ref=f2e247]
+                - cell "menu:1" [ref=f2e248]
+                - cell "hit, to front" [ref=f2e249]
+                - cell "1, 3, 2" [ref=f2e250]
+              - row [ref=f2e251]:
+                - cell "5" [ref=f2e252]
+                - cell "menu:2" [ref=f2e253]
+                - cell "hit, to front" [ref=f2e254]
+                - cell "2, 1, 3" [ref=f2e255]
+              - row [ref=f2e256]:
+                - cell "6" [ref=f2e257]
+                - cell "menu:4" [ref=f2e258]
+                - 'cell "miss, full: evict 3" [ref=f2e259]'
+                - cell "4, 2, 1" [ref=f2e260]
+              - row [ref=f2e261]:
+                - cell "7" [ref=f2e262]
+                - cell "menu:3" [ref=f2e263]
+                - 'cell "miss, full: evict 1" [ref=f2e264]'
+                - cell "3, 4, 2" [ref=f2e265]
+      - generic [ref=f2e266]:
+        - generic [ref=f2e267]:
+          - paragraph [ref=f2e268]:
+            - strong [ref=f2e269]: LFU
+            - text: adds one dimension. Group keys into buckets by how many times they have been used, keep each bucket in recency order, and remember the smallest count that has any keys. Evict from the back of that bucket, so ties go to the least recent.
+          - paragraph [ref=f2e270]: "In this exact version a new key starts in bucket 1, which resets the smallest count to 1. A hit moves a key up one bucket; if that empties the lowest bucket, the smallest count goes up by one. Add expiry and one more case appears: if every key in the lowest bucket expires, the smallest count you remembered is wrong until you move it up to the next bucket that has keys, or reset it when the cache is empty."
+        - figure "LFU buckets, room for 3" [ref=f2e271]:
+          - generic [ref=f2e273]:
+            - generic [ref=f2e274]:
+              - generic [ref=f2e275]: put P, Q, R
+              - generic [ref=f2e276]:
+                - generic [ref=f2e277]: count 1
+                - generic [ref=f2e278]: R
+                - generic "linked both ways" [ref=f2e279]: ↔
+                - generic [ref=f2e280]: Q
+                - generic "linked both ways" [ref=f2e281]: ↔
+                - generic [ref=f2e282]: P
+            - generic [ref=f2e283]:
+              - generic [ref=f2e284]: get Q
+              - generic [ref=f2e285]:
+                - generic [ref=f2e286]: count 1
+                - generic [ref=f2e287]: R
+                - generic "linked both ways" [ref=f2e288]: ↔
+                - generic [ref=f2e289]: P
+                - generic [ref=f2e290]: count 2
+                - generic [ref=f2e291]: Q
+            - generic [ref=f2e292]:
+              - generic [ref=f2e293]: get Q, get R
+              - generic [ref=f2e294]:
+                - generic [ref=f2e295]: count 1
+                - generic [ref=f2e296]: P
+                - generic [ref=f2e297]: count 2
+                - generic [ref=f2e298]: R
+                - generic [ref=f2e299]: count 3
+                - generic [ref=f2e300]: Q
+            - generic [ref=f2e301]:
+              - generic [ref=f2e302]: put S
+              - generic [ref=f2e303]:
+                - generic [ref=f2e304]: P
+                - generic [ref=f2e305]: count 1
+                - generic [ref=f2e306]: S
+                - generic [ref=f2e307]: count 2
+                - generic [ref=f2e308]: R
+                - generic [ref=f2e309]: count 3
+                - generic [ref=f2e310]: Q
+            - paragraph [ref=f2e311]: P was alone in the lowest bucket, so it goes; S starts at count 1
+      - heading [level=2] [ref=f2e312]:
+        - text: The rules a real cache has to spell out
+        - link "Permalink to \"The rules a real cache has to spell out\"" [ref=f2e313] [cursor=pointer]:
+          - /url: "#the-rules-a-real-cache-has-to-spell-out"
+          - text: "#"
+      - generic [ref=f2e314]:
+        - generic [ref=f2e315]:
+          - paragraph [ref=f2e316]: A trace on paper hides decisions that code has to make. These are the ones people get wrong, for a cache that holds a fixed number of entries, as in interviews and most exercises.
+          - list [ref=f2e317]:
+            - listitem [ref=f2e318]:
+              - strong [ref=f2e319]: Only a new key arriving at a full cache can force an eviction.
+              - text: An entry removed because it expired was not evicted. If expired entries are cleared first, as exercises usually specify, the new key may fit with nothing evicted at all. Expiry is its own decision, covered in
+              - link "What could go wrong if cached copies just expire?" [ref=f2e320] [cursor=pointer]:
+                - /url: /adv-hld/sessions/caching-sharding/06-expiry
+              - text: .
+            - listitem [ref=f2e321]:
+              - strong [ref=f2e322]: Updating a key that is already cached never evicts anything.
+              - text: "It takes no new slot. (A cache limited by bytes, like Redis, is different: a bigger value can push others out.) An update touches four things at once: the value, the key's place in the recency order, its count and its expiry time. Each is a rule you choose or read from the spec. LRU usually treats an update as a use. For LFU, some designs add one to the count and others keep it."
+            - listitem [ref=f2e323]:
+              - strong [ref=f2e324]: What a miss does depends on the interface
+              - text: ", the two kinds of get from"
+              - link "Can another server see what this server cached?" [ref=f2e325] [cursor=pointer]:
+                - /url: /adv-hld/sessions/caching-sharding/03-shared-or-local
+              - text: . On a full read path, a miss goes on to the database, stores the result and may evict. The app does that itself in cache-aside; a read-through cache does it behind its own interface. A plain key-value
+              - code [ref=f2e326]: get
+              - text: that misses returns nothing and stores nothing; only
+              - code [ref=f2e327]: put
+              - text: adds entries.
+            - listitem [ref=f2e328]:
+              - strong [ref=f2e329]: Memory follows what is stored.
+              - text: Many small caches, one per app server, cost memory for the entries they actually hold and the expiry records they keep. Build each one's structures as keys arrive instead of reserving every cache's full capacity up front.
+        - figure "What each call does" [ref=f2e330]:
+          - table [ref=f2e332]:
+            - rowgroup [ref=f2e333]:
+              - row [ref=f2e334]:
+                - columnheader "Call" [ref=f2e335]
+                - columnheader "Key cached and live" [ref=f2e336]
+                - columnheader "Key absent" [ref=f2e337]
+            - rowgroup [ref=f2e338]:
+              - row [ref=f2e339]:
+                - cell [ref=f2e340]:
+                  - text: Read path
+                  - code [ref=f2e341]: get
+                  - text: (cache-aside or read-through)
+                - 'cell "Hit: mark as used" [ref=f2e342]'
+                - cell "Load from database, store, maybe evict" [ref=f2e343]
+              - row [ref=f2e344]:
+                - cell [ref=f2e345]:
+                  - text: Plain
+                  - code [ref=f2e346]: get
+                - 'cell "Hit: mark as used" [ref=f2e347]'
+                - cell "Return nothing, store nothing" [ref=f2e348]
+              - row [ref=f2e349]:
+                - cell [ref=f2e350]:
+                  - code [ref=f2e351]: put
+                - cell "Update in place, never evicts" [ref=f2e352]
+                - cell "Store; evict only if still full after clearing expired entries" [ref=f2e353]
+      - group [ref=f2e354]:
+        - generic "Check yourself Your cache is 5 GB, your data is 12 GB, and 4 GB of it gets 99% of reads. Will eviction hurt?" [ref=f2e355] [cursor=pointer]:
+          - generic [ref=f2e356]: Check yourself
+          - generic [ref=f2e357]: Your cache is 5 GB, your data is 12 GB, and 4 GB of it gets 99% of reads. Will eviction hurt?
+      - group [ref=f2e358]:
+        - generic "Check yourself An LRU cache with room for 3 holds C, B, A, most recent first. A has expired, and expired entries are cleared before each call. Then put B with a new value, then put D. What is left, and how many evictions happened?" [ref=f2e359] [cursor=pointer]:
+          - generic [ref=f2e360]: Check yourself
+          - generic [ref=f2e361]:
+            - text: An LRU cache with room for 3 holds C, B, A, most recent first. A has expired, and expired entries are cleared before each call. Then
+            - code [ref=f2e362]: put B
+            - text: with a new value, then
+            - code [ref=f2e363]: put D
+            - text: . What is left, and how many evictions happened?
+      - group [ref=f2e364]:
+        - 'generic "Check yourself An LFU cache with room for 3 runs: put A, put B, put C, get A, put B with a new value, get C, put D. Which key leaves if an update keeps its count? Which if an update counts as a use?" [ref=f2e365] [cursor=pointer]':
+          - generic [ref=f2e366]: Check yourself
+          - generic [ref=f2e367]: "An LFU cache with room for 3 runs: put A, put B, put C, get A, put B with a new value, get C, put D. Which key leaves if an update keeps its count? Which if an update counts as a use?"
+    - contentinfo [ref=f2e368]:
+      - generic [ref=f2e369]:
+        - button "Mark unit done" [ref=f2e370] [cursor=pointer]
+        - paragraph [ref=f2e373]: Tap when you could explain this to a friend.
+      - navigation "Units" [ref=f2e374]:
+        - link "Previous Can another server see what this server cached?" [ref=f2e375] [cursor=pointer]:
+          - /url: /adv-hld/sessions/caching-sharding/03-shared-or-local
+          - generic [ref=f2e376]: Previous
+          - text: Can another server see what this server cached?
+        - link "Next · Unit 5 Why did the app show the old price?" [ref=f2e377] [cursor=pointer]:
+          - /url: /adv-hld/sessions/caching-sharding/05-stale-price
+          - generic [ref=f2e378]: Next · Unit 5
+          - text: Why did the app show the old price?

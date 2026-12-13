@@ -658,13 +658,14 @@ a.cube:focus-visible {
 .unit-nav {
   display: none;
 }
-@media (min-width: 1280px) {
+/* The bar strip and the cubes under the title swap at 1520px; below that the bar runs out of room. */
+@media (min-width: 1520px) {
   .unit-nav {
     display: flex;
     align-items: center;
-    gap: 22px;
+    gap: 16px;
     margin-right: auto;
-    padding-left: 28px;
+    padding-left: 20px;
     font-family: var(--hld-font-ui);
     white-space: nowrap;
   }
@@ -692,8 +693,27 @@ a.cube:focus-visible {
   .unit-nav .cubes-count {
     display: none;
   }
+  /* Cubes may wrap elsewhere on phones; in the bar they stay one row. */
+  .unit-nav .cubes {
+    flex-wrap: nowrap;
+    flex: none;
+  }
+  /* A long session title gives way (ellipsis) before the bar can overflow. */
+  .VPNavBar .content,
+  .VPNavBar .content-body,
+  .unit-nav,
+  .unit-nav-session {
+    min-width: 0;
+  }
+  .unit-nav-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .unit-nav-pos {
+    flex: none;
+  }
 }
-@media (min-width: 1280px) and (max-width: 1599px) {
+@media (min-width: 1520px) and (max-width: 1679px) {
   .unit-nav-title {
     display: none;
   }
@@ -1480,7 +1500,7 @@ a.status-row.current {
     grid-template-columns: 1fr;
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1520px) {
   .unit-title-cubes {
     display: none;
   }
