@@ -1,0 +1,167 @@
+- generic [ref=f4e3]:
+  - link "Skip to content" [ref=f4e4] [cursor=pointer]:
+    - /url: "#VPContent"
+  - banner:
+    - generic:
+      - generic:
+        - generic:
+          - link "Advanced HLD, read not watched" [ref=f4e6] [cursor=pointer]:
+            - /url: /adv-hld/
+          - generic [ref=f4e8]:
+            - button "Search" [ref=f4e11] [cursor=pointer]: Ctrl
+            - button "mobile navigation" [ref=f4e14] [cursor=pointer]
+  - main [ref=f4e20]:
+    - generic [ref=f4e21]:
+      - heading "Advanced HLD, read not watched" [level=1] [ref=f4e22]
+      - list "Sessions" [ref=f4e23]:
+        - listitem [ref=f4e24]:
+          - 'link "Session 1: Network fundamentals, 0 of 10 units done" [ref=f4e25] [cursor=pointer]':
+            - /url: /adv-hld/sessions/network-fundamentals/
+            - generic [ref=f4e26]: "1"
+        - listitem [ref=f4e27]:
+          - 'link "Session 2: Application layer protocols, 0 of 10 units done" [ref=f4e28] [cursor=pointer]':
+            - /url: /adv-hld/sessions/application-layer/
+            - generic [ref=f4e29]: "2"
+        - listitem [ref=f4e30]:
+          - 'link "Session 3: HLD fundamentals I, cancelled" [ref=f4e31] [cursor=pointer]':
+            - /url: /adv-hld/sessions/hld-fundamentals-1/
+            - generic [ref=f4e32]: "3"
+        - listitem [ref=f4e34]:
+          - 'link "Session 4: WebRTC, scaling and consistent hashing, 0 of 10 units done" [ref=f4e35] [cursor=pointer]':
+            - /url: /adv-hld/sessions/scaling-consistent-hashing/
+            - generic [ref=f4e36]: "4"
+        - listitem [ref=f4e37]:
+          - 'link "Session 5: Caching and sharding, 0 of 10 units done" [ref=f4e38] [cursor=pointer]':
+            - /url: /adv-hld/sessions/caching-sharding/
+            - generic [ref=f4e39]: "5"
+        - listitem [ref=f4e40]:
+          - 'link "Session 6: Replication, CAP and quorums, 0 of 10 units done" [ref=f4e41] [cursor=pointer]':
+            - /url: /adv-hld/sessions/replication-cap-quorums/
+            - generic [ref=f4e42]: "6"
+        - listitem [ref=f4e43]:
+          - 'link "Session 7: Case study: video streaming, 0 of 10 units done" [ref=f4e44] [cursor=pointer]':
+            - /url: /adv-hld/sessions/video-streaming/
+            - generic [ref=f4e45]: "7"
+      - generic [ref=f4e46]:
+        - generic [ref=f4e47]:
+          - paragraph [ref=f4e48]: "Session 5: Caching and sharding, unit 4 of 10"
+          - paragraph [ref=f4e49]: What do you throw out when the cache is full?
+        - link "Continue" [ref=f4e50] [cursor=pointer]:
+          - /url: /adv-hld/sessions/caching-sharding/04-the-cache-is-full-what-do
+      - generic [ref=f4e51]:
+        - table "Sessions and progress" [ref=f4e52]:
+          - row [ref=f4e53] [cursor=pointer]:
+            - cell "1" [ref=f4e54]
+            - cell "Network fundamentals" [ref=f4e55]
+            - cell "1. Why does every fix in system design create a new problem? 2. Why can one tap on Pay charge you twice? 3. What is the journey of a request from your laptop to a server? 4. Why does your request get cut into pieces? 5. How does the server know where your request ends? 6. How does a packet find a server it has never heard of? 7. Why does the MAC address change at every hop? 8. What does \"connection established\" actually mean? 9. Why is your laptop's IP not the one websites see? 10. How does a whole hostel share one public IP? 0 of 10 done" [ref=f4e56]:
+              - generic [ref=f4e57]:
+                - generic "1. Why does every fix in system design create a new problem?" [ref=f4e58]
+                - generic "2. Why can one tap on Pay charge you twice?" [ref=f4e64]
+                - generic "3. What is the journey of a request from your laptop to a server?" [ref=f4e70]
+                - generic "4. Why does your request get cut into pieces?" [ref=f4e76]
+                - generic "5. How does the server know where your request ends?" [ref=f4e82]
+                - generic "6. How does a packet find a server it has never heard of?" [ref=f4e88]
+                - generic "7. Why does the MAC address change at every hop?" [ref=f4e94]
+                - generic "8. What does \"connection established\" actually mean?" [ref=f4e100]
+                - generic "9. Why is your laptop's IP not the one websites see?" [ref=f4e106]
+                - generic "10. How does a whole hostel share one public IP?" [ref=f4e112]
+                - generic [ref=f4e118]: 0 of 10 done
+          - row [ref=f4e119] [cursor=pointer]:
+            - cell "2" [ref=f4e120]
+            - cell "Application layer protocols" [ref=f4e121]
+            - cell "1. How does the receiver know which bytes went missing? 2. Why does one lost packet freeze a video call? 3. Where does the browser look for amazon.com's address first? 4. How does a resolver find amazon.com's address? 5. What do you control when you buy a domain? 6. Why does one slow file hold up a whole page on HTTP/1.1? 7. How does HTTP/2 send a whole page over one connection? 8. How does HTTP/3 stop one lost packet from stalling every stream? 9. How does QUIC start faster and survive a network switch? 10. How does a chat message reach the other phone? 0 of 10 done" [ref=f4e122]:
+              - generic [ref=f4e123]:
+                - generic "1. How does the receiver know which bytes went missing?" [ref=f4e124]
+                - generic "2. Why does one lost packet freeze a video call?" [ref=f4e130]
+                - generic "3. Where does the browser look for amazon.com's address first?" [ref=f4e136]
+                - generic "4. How does a resolver find amazon.com's address?" [ref=f4e142]
+                - generic "5. What do you control when you buy a domain?" [ref=f4e148]
+                - generic "6. Why does one slow file hold up a whole page on HTTP/1.1?" [ref=f4e154]
+                - generic "7. How does HTTP/2 send a whole page over one connection?" [ref=f4e160]
+                - generic "8. How does HTTP/3 stop one lost packet from stalling every stream?" [ref=f4e166]
+                - generic "9. How does QUIC start faster and survive a network switch?" [ref=f4e172]
+                - generic "10. How does a chat message reach the other phone?" [ref=f4e178]
+                - generic [ref=f4e184]: 0 of 10 done
+          - row [ref=f4e185] [cursor=pointer]:
+            - cell "3" [ref=f4e186]
+            - cell "HLD fundamentals I" [ref=f4e187]
+            - cell "Cancelled" [ref=f4e188]
+          - row [ref=f4e189] [cursor=pointer]:
+            - cell "4" [ref=f4e190]
+            - cell "WebRTC, scaling and consistent hashing" [ref=f4e191]
+            - cell "1. Why can't a video call run over a WebSocket? 2. Why can't two phones just send each other packets? 3. How does a call find a working path between two phones? 4. What happens when ten people join the same call? 5. Should you buy a bigger server or add more servers? 6. Why is adding app servers easy but splitting a database hard? 7. How do you decide which shard holds each user? 8. How does a hash ring keep most users in place? 9. What stops one dead shard from taking down the next? 10. What can virtual nodes still get wrong? 0 of 10 done" [ref=f4e192]:
+              - generic [ref=f4e193]:
+                - generic "1. Why can't a video call run over a WebSocket?" [ref=f4e194]
+                - generic "2. Why can't two phones just send each other packets?" [ref=f4e200]
+                - generic "3. How does a call find a working path between two phones?" [ref=f4e206]
+                - generic "4. What happens when ten people join the same call?" [ref=f4e212]
+                - generic "5. Should you buy a bigger server or add more servers?" [ref=f4e218]
+                - generic "6. Why is adding app servers easy but splitting a database hard?" [ref=f4e224]
+                - generic "7. How do you decide which shard holds each user?" [ref=f4e230]
+                - generic "8. How does a hash ring keep most users in place?" [ref=f4e236]
+                - generic "9. What stops one dead shard from taking down the next?" [ref=f4e242]
+                - generic "10. What can virtual nodes still get wrong?" [ref=f4e248]
+                - generic [ref=f4e254]: 0 of 10 done
+          - row [ref=f4e255] [cursor=pointer]:
+            - cell "5" [ref=f4e256]
+            - cell "Caching and sharding" [ref=f4e257]
+            - cell "1. Where can a copy of the data live? 2. When is a CDN worth paying for? 3. Can another server see what this server cached? 4. What do you throw out when the cache is full? 5. Why did the app show the old price? 6. What could go wrong if cached copies just expire? 7. What happens when a thousand requests miss at once? 8. How do you count views without drowning the database? 9. How do you split a database that outgrew one machine? 10. Which key avoids asking every shard? 0 of 10 done" [ref=f4e258]:
+              - generic [ref=f4e259]:
+                - generic "1. Where can a copy of the data live?" [ref=f4e260]
+                - generic "2. When is a CDN worth paying for?" [ref=f4e266]
+                - generic "3. Can another server see what this server cached?" [ref=f4e272]
+                - generic "4. What do you throw out when the cache is full?" [ref=f4e278]
+                - generic "5. Why did the app show the old price?" [ref=f4e284]
+                - generic "6. What could go wrong if cached copies just expire?" [ref=f4e290]
+                - generic "7. What happens when a thousand requests miss at once?" [ref=f4e296]
+                - generic "8. How do you count views without drowning the database?" [ref=f4e302]
+                - generic "9. How do you split a database that outgrew one machine?" [ref=f4e308]
+                - generic "10. Which key avoids asking every shard?" [ref=f4e314]
+                - generic [ref=f4e320]: 0 of 10 done
+          - row [ref=f4e321] [cursor=pointer]:
+            - cell "6" [ref=f4e322]
+            - cell "Replication, CAP and quorums" [ref=f4e323]
+            - cell "1. What still breaks after you pick a good shard key? 2. Should chat messages be sharded by user or by conversation? 3. Why would IRCTC sell the same seat twice? 4. What survives if the whole server is destroyed? 5. Why can't replicas be fresh, fast and always answering? 6. Which features can live with a stale answer? 7. How many replicas should confirm a write? 8. How many replicas must a read ask to see the latest write? 9. Who picks the new leader when the old one crashes? 10. Can a follower that missed a confirmed write become leader? 0 of 10 done" [ref=f4e324]:
+              - generic [ref=f4e325]:
+                - generic "1. What still breaks after you pick a good shard key?" [ref=f4e326]
+                - generic "2. Should chat messages be sharded by user or by conversation?" [ref=f4e332]
+                - generic "3. Why would IRCTC sell the same seat twice?" [ref=f4e338]
+                - generic "4. What survives if the whole server is destroyed?" [ref=f4e344]
+                - generic "5. Why can't replicas be fresh, fast and always answering?" [ref=f4e350]
+                - generic "6. Which features can live with a stale answer?" [ref=f4e356]
+                - generic "7. How many replicas should confirm a write?" [ref=f4e362]
+                - generic "8. How many replicas must a read ask to see the latest write?" [ref=f4e368]
+                - generic "9. Who picks the new leader when the old one crashes?" [ref=f4e374]
+                - generic "10. Can a follower that missed a confirmed write become leader?" [ref=f4e380]
+                - generic [ref=f4e386]: 0 of 10 done
+          - row [ref=f4e387] [cursor=pointer]:
+            - cell "7" [ref=f4e388]
+            - 'cell "Case study: video streaming" [ref=f4e389]'
+            - cell "1. Why is video harder to serve than JSON? 2. Why store every film in several qualities? 3. Why cut every film into short pieces? 4. Where should a streaming platform store its data? 5. How does the player know which piece to fetch next? 6. What does your browser download when you press Play? 7. What happens between upload and ready to stream? 8. How do you stream a match that hasn't happened yet? 9. How much traffic does one IPL match generate? 10. What does Hotstar do when a CDN or a server struggles? 0 of 10 done" [ref=f4e390]:
+              - generic [ref=f4e391]:
+                - generic "1. Why is video harder to serve than JSON?" [ref=f4e392]
+                - generic "2. Why store every film in several qualities?" [ref=f4e398]
+                - generic "3. Why cut every film into short pieces?" [ref=f4e404]
+                - generic "4. Where should a streaming platform store its data?" [ref=f4e410]
+                - generic "5. How does the player know which piece to fetch next?" [ref=f4e416]
+                - generic "6. What does your browser download when you press Play?" [ref=f4e422]
+                - generic "7. What happens between upload and ready to stream?" [ref=f4e428]
+                - generic "8. How do you stream a match that hasn't happened yet?" [ref=f4e434]
+                - generic "9. How much traffic does one IPL match generate?" [ref=f4e440]
+                - generic "10. What does Hotstar do when a CDN or a server struggles?" [ref=f4e446]
+                - generic [ref=f4e452]: 0 of 10 done
+        - complementary [ref=f4e453]:
+          - paragraph [ref=f4e454]: 0 of 60 units done. Progress stays in this browser.
+          - navigation "Reference" [ref=f4e455]:
+            - link "Basics The networking and web ideas every session leans on." [ref=f4e456] [cursor=pointer]:
+              - /url: /adv-hld/basics
+              - strong [ref=f4e457]: Basics
+              - generic [ref=f4e458]: The networking and web ideas every session leans on.
+            - link "Glossary Every term from the classes, in one line each." [ref=f4e459] [cursor=pointer]:
+              - /url: /adv-hld/glossary
+              - strong [ref=f4e460]: Glossary
+              - generic [ref=f4e461]: Every term from the classes, in one line each.
+            - link "Interview bank Questions you should be able to answer out loud." [ref=f4e462] [cursor=pointer]:
+              - /url: /adv-hld/interview-bank
+              - strong [ref=f4e463]: Interview bank
+              - generic [ref=f4e464]: Questions you should be able to answer out loud.

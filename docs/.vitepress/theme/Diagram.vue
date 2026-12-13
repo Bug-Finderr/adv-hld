@@ -71,5 +71,6 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div ref="host" class="diagram" role="img" aria-label="Diagram"><span class="diagram-wait">Drawing the diagram</span></div>
+  <!-- No role="img": that would hide the drawn labels, which are the diagram's only text. -->
+  <div ref="host" class="diagram"><span class="diagram-wait">Drawing the diagram</span></div>
 </template>

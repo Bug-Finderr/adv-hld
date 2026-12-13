@@ -1,0 +1,446 @@
+- generic [ref=f7e3]:
+  - link "Skip to content" [ref=f7e4] [cursor=pointer]:
+    - /url: "#VPContent"
+  - banner:
+    - generic:
+      - generic:
+        - generic:
+          - link "Advanced HLD, read not watched" [ref=f7e6] [cursor=pointer]:
+            - /url: /adv-hld/
+          - generic [ref=f7e8]:
+            - button "Search" [ref=f7e11] [cursor=pointer]: Ctrl
+            - button "mobile navigation" [ref=f7e14] [cursor=pointer]
+  - main [ref=f7e20]:
+    - generic [ref=f7e21]:
+      - paragraph [ref=f7e22]:
+        - link "Session 4 · WebRTC, scaling and consistent hashing" [ref=f7e23] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/
+        - generic [ref=f7e24]: Unit 3 of 10 · 9 min
+      - generic [ref=f7e25]:
+        - generic "1. Why can't a video call run over a WebSocket?" [ref=f7e26]
+        - generic "2. Why can't two phones just send each other packets?" [ref=f7e32]
+        - generic "3. How does a call find a working path between two phones?" [ref=f7e38]
+        - generic "4. What happens when ten people join the same call?" [ref=f7e44]
+        - generic "5. Should you buy a bigger server or add more servers?" [ref=f7e50]
+        - generic "6. Why is adding app servers easy but splitting a database hard?" [ref=f7e56]
+        - generic "7. How do you decide which shard holds each user?" [ref=f7e62]
+        - generic "8. How does a hash ring keep most users in place?" [ref=f7e68]
+        - generic "9. What stops one dead shard from taking down the next?" [ref=f7e74]
+        - generic "10. What can virtual nodes still get wrong?" [ref=f7e80]
+        - generic [ref=f7e86]: 0 of 10 done
+      - heading "How does a call find a working path between two phones?" [level=1] [ref=f7e87]
+    - generic [ref=f7e89]:
+      - generic [ref=f7e90]: Peer 1
+      - generic [ref=f7e92]: Signalling server
+      - generic [ref=f7e94]: STUN server
+      - generic [ref=f7e96]: TURN server
+      - generic [ref=f7e98]: Peer 2
+    - generic [ref=f7e101]:
+      - generic [ref=f7e102]:
+        - paragraph [ref=f7e104]:
+          - text: You are in your hostel room on one Bangalore campus and your friend is on the other. You start a video call. In
+          - link "Why can't two phones just send each other packets?" [ref=f7e105] [cursor=pointer]:
+            - /url: /adv-hld/sessions/scaling-consistent-hashing/02-phone-to-phone
+          - text: two phones opened a direct path by each sending first, but only because each already knew the other's public address and UDP port. Neither phone knows that. Yours knows its private address, 192.168.1.7, which means nothing outside the hostel network. Each phone sits behind a NAT, the box that rewrites private addresses into public ones. Peer 1 and Peer 2 are the class's A and B.
+        - figure [ref=f7e106]:
+          - 'img "Peer 1 to Signalling server: join room 42. Peer 2 to Signalling server: join room 42. Peer 1: knows only 192.168.1.7. Peer 2: knows only 10.0.0.23. Peer 1 and Peer 2, problem: send media where?" [ref=f7e107]':
+            - generic [aria-hidden] [ref=f7e108]:
+              - generic [ref=f7e109]: Peer 1
+              - generic [ref=f7e110]: Signalling server
+              - generic [ref=f7e111]: STUN server
+              - generic [ref=f7e112]: TURN server
+              - generic [ref=f7e113]: Peer 2
+            - img [aria-hidden] [ref=f7e114]:
+              - generic [ref=f7e115]: join room 42
+              - generic [ref=f7e117]: join room 42
+              - generic [ref=f7e119]: knows only 192.168.1.7
+              - generic [ref=f7e122]: knows only 10.0.0.23
+              - generic [ref=f7e125]: send media where?
+        - complementary [ref=f7e130]:
+          - paragraph [ref=f7e131]: Predict first
+          - paragraph [ref=f7e132]: Which server could tell your phone the address the internet sees it at, and how would that address reach your friend's phone?
+      - heading [level=2] [ref=f7e133]:
+        - text: "Signalling: the app's server passes notes"
+        - 'link "Permalink to \"Signalling: the app''s server passes notes\"" [ref=f7e134] [cursor=pointer]':
+          - /url: "#signalling-the-app-s-server-passes-notes"
+          - text: "#"
+      - generic [ref=f7e135]:
+        - generic [ref=f7e136]:
+          - paragraph [ref=f7e137]:
+            - text: "Both phones already talk to the call app's own server: that is how they logged in and joined the room. WebRTC uses that channel to pass setup messages between them. This is"
+            - strong [ref=f7e138]: signalling
+            - text: ": whatever channel the app picks to carry setup messages from one peer to the other. It can be a WebSocket, plain HTTPS requests or anything else that delivers messages, and it need not stay open for the whole call."
+          - paragraph [ref=f7e139]:
+            - text: The two key messages are an
+            - strong [ref=f7e140]: offer
+            - text: and an
+            - strong [ref=f7e141]: answer
+            - text: ". Peer 1 lists what it can send and receive: audio and video, the"
+            - strong [ref=f7e142]: codecs
+            - text: it supports (a codec is a method of compressing audio or video, such as Opus for audio or VP8, VP9, H.264 and AV1 for video), and a
+            - strong [ref=f7e143]: fingerprint
+            - text: ", a short hash that identifies its encryption certificate. Peer 2 answers with what it accepts from that list, plus its own fingerprint. Both are written in"
+            - strong [ref=f7e144]: SDP
+            - text: (Session Description Protocol), a plain-text format older than WebRTC.
+          - paragraph [ref=f7e145]:
+            - text: Why agree up front? With a server in the middle, the server could
+            - strong [ref=f7e146]: transcode
+            - text: ": decode the video and re-encode it in a format the other phone can play. Peer to peer there is nobody in between, so the two phones must settle on codecs both can decode, and limits both can handle, before media flows. The actual quality then adapts to the network during the call."
+        - figure [ref=f7e147]:
+          - 'img "Peer 1: supports Opus, VP8, H.264. Peer 1 to Signalling server: offer. Signalling server to Peer 2: offer. Peer 2 to Signalling server: answer: Opus, VP8. Signalling server to Peer 1: answer. Peer 1 and Peer 2: codecs agreed" [ref=f7e148]':
+            - generic [aria-hidden] [ref=f7e149]:
+              - generic [ref=f7e150]: Peer 1
+              - generic [ref=f7e151]: Signalling server
+              - generic [ref=f7e152]: STUN server
+              - generic [ref=f7e153]: TURN server
+              - generic [ref=f7e154]: Peer 2
+            - img [aria-hidden] [ref=f7e155]:
+              - generic [ref=f7e156]: supports Opus,VP8, H.264
+              - generic [ref=f7e159]: offer
+              - generic [ref=f7e161]: offer
+              - generic [ref=f7e163]: "answer: Opus, VP8"
+              - generic [ref=f7e165]: answer
+              - generic [ref=f7e167]: codecs agreed
+      - group [ref=f7e171]:
+        - generic "What an offer looks like SDP a few lines" [ref=f7e172] [cursor=pointer]:
+          - generic [ref=f7e173]: What an offer looks like
+          - generic [ref=f7e174]:
+            - generic [ref=f7e175]: SDP
+            - generic [ref=f7e176]: a few lines
+      - heading [level=2] [ref=f7e177]:
+        - text: "STUN: what address does the internet see?"
+        - 'link "Permalink to \"STUN: what address does the internet see?\"" [ref=f7e178] [cursor=pointer]':
+          - /url: "#stun-what-address-does-the-internet-see"
+          - text: "#"
+      - generic [ref=f7e179]:
+        - generic [ref=f7e180]:
+          - paragraph [ref=f7e181]:
+            - text: Your phone cannot learn its public address by looking at itself, because that address belongs to the NAT. So the phone asks a server on the public internet. A
+            - strong [ref=f7e182]: STUN server
+            - text: "(Session Traversal Utilities for NAT) answers one question: \"which address and port did your packet come from?\" The NAT rewrote the packet on the way out, so the answer is the public address and port it assigned, say 49.36.12.8:62001."
+          - paragraph [ref=f7e183]: Each phone then sends its own answer to the other through signalling. STUN tells each phone about itself; signalling carries it across. The lecturer said the STUN server holds both phones' addresses and exchanges them. It answers each phone about that phone alone and never passes one phone's address to the other.
+        - figure [ref=f7e184]:
+          - 'img "Peer 1 to STUN server: what is my address?. STUN server to Peer 1, reply: 49.36.12.8:62001. Peer 2 to STUN server: what is my address?. STUN server to Peer 2, reply: 61.4.9.20:51000. Peer 1 to Signalling server: candidate. Signalling server to Peer 2: 49.36.12.8:62001. Peer 2 to Signalling server: candidate. Signalling server to Peer 1: 61.4.9.20:51000" [ref=f7e185]':
+            - generic [aria-hidden] [ref=f7e186]:
+              - generic [ref=f7e187]: Peer 1
+              - generic [ref=f7e188]: Signalling server
+              - generic [ref=f7e189]: STUN server
+              - generic [ref=f7e190]: TURN server
+              - generic [ref=f7e191]: Peer 2
+            - img [aria-hidden] [ref=f7e192]:
+              - generic [ref=f7e193]: what is my address?
+              - generic [ref=f7e195]: 49.36.12.8:62001
+              - generic [ref=f7e197]: what is my address?
+              - generic [ref=f7e199]: 61.4.9.20:51000
+              - generic [ref=f7e201]: candidate
+              - generic [ref=f7e203]: 49.36.12.8:62001
+              - generic [ref=f7e205]: candidate
+              - generic [ref=f7e207]: 61.4.9.20:51000
+      - group [ref=f7e209]:
+        - generic "Which port does STUN report? sockets TCP vs UDP" [ref=f7e210] [cursor=pointer]:
+          - generic [ref=f7e211]: Which port does STUN report?
+          - generic [ref=f7e212]:
+            - generic [ref=f7e213]: sockets
+            - generic [ref=f7e214]: TCP vs UDP
+      - generic [ref=f7e215]:
+        - generic [ref=f7e216]:
+          - paragraph [ref=f7e217]:
+            - text: Each address a phone might be reached at is a
+            - strong [ref=f7e218]: candidate
+            - text: ". A phone gathers three kinds:"
+          - list [ref=f7e219]:
+            - listitem [ref=f7e220]:
+              - strong [ref=f7e221]: "Host:"
+              - text: its own address on the local network, 192.168.1.7:50000. If both phones share a network that lets devices reach each other, this works without a STUN or TURN server.
+            - listitem [ref=f7e222]:
+              - strong [ref=f7e223]: "Server-reflexive:"
+              - text: the public address STUN reported.
+            - listitem [ref=f7e224]:
+              - strong [ref=f7e225]: "Relayed:"
+              - text: an address on a TURN server, the fallback further down.
+          - paragraph [ref=f7e226]:
+            - text: Phones need not wait until they have all of them. With
+            - strong [ref=f7e227]: trickle ICE
+            - text: ", which browsers support, each candidate goes out through signalling the moment it is found, so testing can start while gathering continues."
+        - figure "Candidates Peer 1 sends" [ref=f7e228]:
+          - table [ref=f7e230]:
+            - rowgroup [ref=f7e231]:
+              - row [ref=f7e232]:
+                - columnheader "Kind" [ref=f7e233]
+                - columnheader "Example" [ref=f7e234]
+                - columnheader "Found by" [ref=f7e235]
+            - rowgroup [ref=f7e236]:
+              - row [ref=f7e237]:
+                - cell "Host" [ref=f7e238]
+                - cell "192.168.1.7:50000" [ref=f7e239]
+                - cell "the phone itself" [ref=f7e240]
+              - row [ref=f7e241]:
+                - cell "Server-reflexive" [ref=f7e242]
+                - cell "49.36.12.8:62001" [ref=f7e243]
+                - cell "asking STUN" [ref=f7e244]
+              - row [ref=f7e245]:
+                - cell "Relayed" [ref=f7e246]
+                - cell "203.0.113.5:49152" [ref=f7e247]
+                - cell "asking TURN" [ref=f7e248]
+      - heading [level=2] [ref=f7e249]:
+        - text: "ICE: test the pairs, keep one that works"
+        - 'link "Permalink to \"ICE: test the pairs, keep one that works\"" [ref=f7e250] [cursor=pointer]':
+          - /url: "#ice-test-the-pairs-keep-one-that-works"
+          - text: "#"
+      - generic [ref=f7e251]:
+        - generic [ref=f7e252]:
+          - paragraph [ref=f7e253]:
+            - text: Now each phone holds its own candidates and the other's. Which pair of addresses actually connects depends on both NATs and any firewall, and nobody can tell in advance. So WebRTC tries them.
+            - strong [ref=f7e254]: ICE
+            - text: (Interactive Connectivity Establishment) pairs local candidates with remote ones, drops pairs that can't work, orders the rest by priority and tests them.
+          - paragraph [ref=f7e255]:
+            - text: Each test, a
+            - strong [ref=f7e256]: connectivity check
+            - text: ", is a small STUN request sent from one phone's candidate straight to the other's. These are the packets that punch the hole from the last unit."
+          - paragraph [ref=f7e257]: "Knowing your public address is not permission to receive. STUN told Peer 1 its address; it did not make NAT 2 accept anything from Peer 1. Permission comes from sending, as in the last unit: Peer 1's check opens NAT 1 toward Peer 2, and Peer 2's check opens NAT 2 toward Peer 1. Both phones send checks, in no fixed order, so an early one may be dropped and a later one gets through."
+          - paragraph [ref=f7e258]: "Unlike the plain UDP packets on the board, checks are acknowledged: a pair counts as working only when a request got its response."
+          - paragraph [ref=f7e259]:
+            - text: "Priority mostly reflects candidate type: host first, then server-reflexive, relayed last. One phone, the"
+            - strong [ref=f7e260]: controlling
+            - text: one (normally the one that sent the offer), picks a working pair and
+            - strong [ref=f7e261]: nominates
+            - text: it with one more check that says "use this one". Which working pair to pick is left to the software, so the chosen path is not guaranteed to be the quickest.
+        - figure [ref=f7e262]:
+          - 'img "Peer 1 to Peer 2: check, host pair (lost). Peer 1 to Peer 2: check, public pair (lost). Peer 1 and Peer 2: NAT 1 now expects Peer 2. Peer 2 to Peer 1: check, public pair. Peer 1 to Peer 2, reply: response. Peer 1 to Peer 2: check again. Peer 2 to Peer 1, reply: response. Peer 1 and Peer 2: pair works both ways. Peer 1 to Peer 2: check: use this pair. Peer 2 to Peer 1, reply: response" [ref=f7e263]':
+            - generic [aria-hidden] [ref=f7e264]:
+              - generic [ref=f7e265]: Peer 1
+              - generic [ref=f7e266]: Signalling server
+              - generic [ref=f7e267]: STUN server
+              - generic [ref=f7e268]: TURN server
+              - generic [ref=f7e269]: Peer 2
+            - img [aria-hidden] [ref=f7e270]:
+              - generic [ref=f7e271]:
+                - generic [ref=f7e272]: check, host pair
+                - generic [ref=f7e273]: ✕
+              - generic [ref=f7e274]:
+                - generic [ref=f7e275]: check, public pair
+                - generic [ref=f7e276]: ✕
+              - generic [ref=f7e277]: NAT 1 now expects Peer 2
+              - generic [ref=f7e281]: check, public pair
+              - generic [ref=f7e283]: response
+              - generic [ref=f7e285]: check again
+              - generic [ref=f7e287]: response
+              - generic [ref=f7e289]: pair works both ways
+              - generic [ref=f7e293]: "check: use this pair"
+              - generic [ref=f7e295]: response
+      - generic [ref=f7e297]:
+        - generic [ref=f7e298]:
+          - paragraph [ref=f7e299]:
+            - strong [ref=f7e300]: Secure, then send.
+            - text: Before any audio or video, the phones run a
+            - strong [ref=f7e301]: DTLS
+            - text: handshake over the working pair (DTLS is TLS adapted to UDP). Each checks that the other's certificate matches the fingerprint from the offer or answer, and both derive keys for
+            - strong [ref=f7e302]: SRTP
+            - text: ", the encrypted form media travels in. WebRTC never sends media unencrypted. The fingerprint check is also why signalling must be trusted: whoever runs it could swap fingerprints and sit in the middle."
+          - paragraph [ref=f7e303]: Then media flows as SRTP over UDP. Each phone keeps sending a check about every 5 seconds and expects a response, to confirm the other side still wants the traffic. The same checks stop both NAT mappings from timing out.
+        - figure [ref=f7e304]:
+          - 'img "Peer 1 to Peer 2: DTLS handshake. Peer 2 to Peer 1, reply: DTLS handshake. Peer 1 and Peer 2: certificates match fingerprints. Peer 1 to Peer 2: SRTP audio and video. Peer 2 to Peer 1: SRTP audio and video. Peer 1 to Peer 2: check, every 5 s. Peer 2 to Peer 1, reply: response" [ref=f7e305]':
+            - generic [aria-hidden] [ref=f7e306]:
+              - generic [ref=f7e307]: Peer 1
+              - generic [ref=f7e308]: Signalling server
+              - generic [ref=f7e309]: STUN server
+              - generic [ref=f7e310]: TURN server
+              - generic [ref=f7e311]: Peer 2
+            - img [aria-hidden] [ref=f7e312]:
+              - generic [ref=f7e313]: DTLS handshake
+              - generic [ref=f7e315]: DTLS handshake
+              - generic [ref=f7e317]: certificates match fingerprints
+              - generic [ref=f7e321]: SRTP audio and video
+              - generic [ref=f7e323]: SRTP audio and video
+              - generic [ref=f7e325]: check, every 5 s
+              - generic [ref=f7e327]: response
+      - heading [level=2] [ref=f7e329]:
+        - text: "TURN: when no direct pair works"
+        - 'link "Permalink to \"TURN: when no direct pair works\"" [ref=f7e330] [cursor=pointer]':
+          - /url: "#turn-when-no-direct-pair-works"
+          - text: "#"
+      - generic [ref=f7e331]:
+        - generic [ref=f7e332]:
+          - paragraph [ref=f7e333]: "Sometimes every direct check fails. The usual causes:"
+          - list [ref=f7e334]:
+            - listitem [ref=f7e335]:
+              - text: A NAT that gives each destination a different public port, often called a
+              - strong [ref=f7e336]: symmetric NAT
+              - text: . The port STUN reported belongs to the conversation with the STUN server, so the peer may aim at a port that leads nowhere. ICE can sometimes still learn the real port from an incoming check (a peer-reflexive candidate), but not when the other side filters strictly too.
+            - listitem [ref=f7e337]: A firewall that blocks UDP, common in offices and some campuses.
+          - paragraph [ref=f7e338]:
+            - text: "Strict filtering on its own is not one of them:"
+            - link "Why can't two phones just send each other packets?" [ref=f7e339] [cursor=pointer]:
+              - /url: /adv-hld/sessions/scaling-consistent-hashing/02-phone-to-phone
+            - text: punched through two strict NATs. It defeats ICE only alongside a NAT that changes ports.
+          - paragraph [ref=f7e340]:
+            - text: When every direct check fails, media goes through a
+            - strong [ref=f7e341]: relay
+            - text: ", in WebRTC a"
+            - strong [ref=f7e342]: TURN server
+            - text: "(Traversal Using Relays around NAT). Early on, each phone asks TURN to reserve an address for it; that is its relayed candidate. ICE checks relayed pairs like any other. If one works and no direct pair does, the call uses it: Peer 1 sends to TURN, TURN forwards to Peer 2, and back. TURN only forwards from IP addresses the phone has allowed. Where UDP is blocked, a phone can reach TURN over TCP instead. If no pair works at all, the call fails."
+        - figure [ref=f7e343]:
+          - 'img "Peer 1 to TURN server: reserve an address. TURN server to Peer 1, reply: relay 203.0.113.5:49152. Peer 1 to Signalling server: candidate. Signalling server to Peer 2: relayed candidate. Peer 1 to TURN server: allow Peer 2''s IP. Peer 2 to TURN server: check via relay. TURN server to Peer 1: check. Peer 1 to TURN server: response. TURN server to Peer 2: response. Peer 1 and Peer 2: relayed pair works. Peer 1 and Peer 2: then nominate, DTLS and SRTP, via TURN" [ref=f7e344]':
+            - generic [aria-hidden] [ref=f7e345]:
+              - generic [ref=f7e346]: Peer 1
+              - generic [ref=f7e347]: Signalling server
+              - generic [ref=f7e348]: STUN server
+              - generic [ref=f7e349]: TURN server
+              - generic [ref=f7e350]: Peer 2
+            - img [aria-hidden] [ref=f7e351]:
+              - generic [ref=f7e352]: reserve an address
+              - generic [ref=f7e354]: relay 203.0.113.5:49152
+              - generic [ref=f7e356]: candidate
+              - generic [ref=f7e358]: relayed candidate
+              - generic [ref=f7e360]: allow Peer 2's IP
+              - generic [ref=f7e362]: check via relay
+              - generic [ref=f7e364]: check
+              - generic [ref=f7e366]: response
+              - generic [ref=f7e368]: response
+              - generic [ref=f7e370]: relayed pair works
+              - generic [ref=f7e374]: then nominate, DTLS and SRTP, via TURN
+      - paragraph [ref=f7e378]: Relaying costs money and time. Every byte of every relayed call crosses the operator's servers, and the extra hop adds delay unless the relay is well placed.
+      - group [ref=f7e379]:
+        - generic "TURN in practice ports relaying on purpose" [ref=f7e380] [cursor=pointer]:
+          - generic [ref=f7e381]: TURN in practice
+          - generic [ref=f7e382]:
+            - generic [ref=f7e383]: ports
+            - generic [ref=f7e384]: relaying on purpose
+      - group [ref=f7e385]:
+        - generic "Does Google Meet work this way? the lecturer's claim Google's docs" [ref=f7e386] [cursor=pointer]:
+          - generic [ref=f7e387]: Does Google Meet work this way?
+          - generic [ref=f7e388]:
+            - generic [ref=f7e389]: the lecturer's claim
+            - generic [ref=f7e390]: Google's docs
+      - blockquote [ref=f7e391]:
+        - paragraph [ref=f7e392]: Signalling carries the notes, STUN tells each phone its own public address, ICE tests pairs of addresses and picks one that works, and TURN relays when no direct pair does.
+      - heading [level=2] [ref=f7e393]:
+        - text: What breaks if a piece fails?
+        - link "Permalink to \"What breaks if a piece fails?\"" [ref=f7e394] [cursor=pointer]:
+          - /url: "#what-breaks-if-a-piece-fails"
+          - text: "#"
+      - generic [ref=f7e395]:
+        - generic [ref=f7e396]:
+          - paragraph [ref=f7e397]: A call leans on different servers at different moments, so "the server died" has several answers. The lecturer said that once a call is peer to peer, it survives the server dying. That holds for media that is already flowing, and for nothing that needs a new message.
+          - paragraph [ref=f7e398]:
+            - text: A phone that moves from Wi-Fi to mobile data loses every candidate it had on Wi-Fi. If it already had working candidates on mobile data, some browsers can move to one of those without a restart. Otherwise the fix is an
+            - strong [ref=f7e399]: ICE restart
+            - text: ": new ICE credentials, freshly gathered candidates and a new offer and answer, all through signalling, then new checks. So a network switch usually needs the signalling server up, even mid-call."
+        - figure [ref=f7e400]:
+          - 'img "Peer 1 and Peer 2: the whole call, in order. Peer 1 to Signalling server: join the room. Peer 1 to STUN server: what is my address?. Peer 1 to TURN server: reserve a relay address. Peer 1 and Peer 2: Peer 2 gathers its candidates the same way. Peer 1 to Signalling server: offer, candidates. Signalling server to Peer 2: offer, candidates. Peer 2 to Signalling server: answer, candidates. Signalling server to Peer 1: answer, candidates. Peer 1 to Peer 2: checks, both ways. Peer 1 to Peer 2: nominate one pair. Peer 1 to Peer 2: DTLS handshake. Peer 1 and Peer 2: SRTP media, checks every 5 s" [ref=f7e401]':
+            - generic [aria-hidden] [ref=f7e402]:
+              - generic [ref=f7e403]: Peer 1
+              - generic [ref=f7e404]: Signalling server
+              - generic [ref=f7e405]: STUN server
+              - generic [ref=f7e406]: TURN server
+              - generic [ref=f7e407]: Peer 2
+            - img [aria-hidden] [ref=f7e408]:
+              - generic [ref=f7e409]: the whole call, in order
+              - generic [ref=f7e413]: join the room
+              - generic [ref=f7e415]: what is my address?
+              - generic [ref=f7e417]: reserve a relay address
+              - generic [ref=f7e419]: Peer 2 gathers its candidates the same way
+              - generic [ref=f7e423]: offer, candidates
+              - generic [ref=f7e425]: offer, candidates
+              - generic [ref=f7e427]: answer, candidates
+              - generic [ref=f7e429]: answer, candidates
+              - generic [ref=f7e431]: checks, both ways
+              - generic [ref=f7e433]: nominate one pair
+              - generic [ref=f7e435]: DTLS handshake
+              - generic [ref=f7e437]: SRTP media, checks every 5 s
+        - table [ref=f7e442]:
+          - rowgroup [ref=f7e443]:
+            - row [ref=f7e444]:
+              - columnheader "What fails" [ref=f7e445]
+              - columnheader "Before the call starts" [ref=f7e446]
+              - columnheader "During the call" [ref=f7e447]
+          - rowgroup [ref=f7e448]:
+            - row [ref=f7e449]:
+              - cell "Signalling server" [ref=f7e450]
+              - 'cell "The call never starts: no offer, answer or candidates" [ref=f7e451]'
+              - cell "Media keeps flowing; anything needing a new message fails, such as someone joining or an ICE restart" [ref=f7e452]
+            - row [ref=f7e453]:
+              - cell "STUN server" [ref=f7e454]
+              - cell "No public candidates from it; host or relayed pairs may still work" [ref=f7e455]
+              - cell "No effect until candidates are gathered again" [ref=f7e456]
+            - row [ref=f7e457]:
+              - cell "TURN server" [ref=f7e458]
+              - cell "Calls that need a relay fail" [ref=f7e459]
+              - cell "Calls relayed through it drop; direct calls carry on" [ref=f7e460]
+            - row [ref=f7e461]:
+              - cell "The media path" [ref=f7e462]
+              - cell "Checks on that pair fail; ICE tries the next" [ref=f7e463]
+              - cell "Checks go unanswered; the app can restart ICE, or some browsers switch pairs" [ref=f7e464]
+      - heading [level=2] [ref=f7e465]:
+        - text: The words interviewers expect
+        - link "Permalink to \"The words interviewers expect\"" [ref=f7e466] [cursor=pointer]:
+          - /url: "#the-words-interviewers-expect"
+          - text: "#"
+      - generic [ref=f7e467]:
+        - generic [ref=f7e468]:
+          - paragraph [ref=f7e469]: "The lecturer called this a super simplified version and listed the terms to know: signalling, STUN, hole punching and relay. He added that a protocol called ICE could be skipped. Keep it: \"how does WebRTC decide between a direct path and a relay?\" is a natural interview follow-up, and ICE is the answer."
+          - table [ref=f7e470]:
+            - rowgroup [ref=f7e471]:
+              - row [ref=f7e472]:
+                - columnheader "Term" [ref=f7e473]
+                - columnheader "What it does" [ref=f7e474]
+                - columnheader "Common mix-up" [ref=f7e475]
+            - rowgroup [ref=f7e476]:
+              - row [ref=f7e477]:
+                - cell "Signalling" [ref=f7e478]
+                - cell "Carries offer, answer and candidates through the app's own channel" [ref=f7e479]
+                - cell "It carries no media" [ref=f7e480]
+              - row [ref=f7e481]:
+                - cell "STUN" [ref=f7e482]
+                - cell "Tells a device its own public address and port; also carries ICE's checks" [ref=f7e483]
+                - cell "It does not swap addresses between peers" [ref=f7e484]
+              - row [ref=f7e485]:
+                - cell "Hole punching" [ref=f7e486]
+                - cell "Each side sends first, so its own NAT lets the other's packets in" [ref=f7e487]
+                - cell "The send does the work, not the dropped packet" [ref=f7e488]
+              - row [ref=f7e489]:
+                - cell "Relay, TURN" [ref=f7e490]
+                - cell "Forwards media when no direct pair works, or to hide IP addresses" [ref=f7e491]
+                - cell "Relayed traffic uses the operator's bandwidth" [ref=f7e492]
+              - row [ref=f7e493]:
+                - cell "ICE" [ref=f7e494]
+                - cell "Gathers candidates, checks pairs, nominates one" [ref=f7e495]
+                - cell "It doesn't promise the fastest path" [ref=f7e496]
+          - paragraph [ref=f7e497]:
+            - text: The lecturer asked everyone to read how WebRTC really connects. The
+            - link "Connecting chapter of WebRTC for the Curious" [ref=f7e498] [cursor=pointer]:
+              - /url: https://webrtcforthecurious.com/docs/03-connecting/
+            - text: covers NAT behaviour, STUN, TURN and ICE in plain language, and
+            - link "RFC 8445" [ref=f7e499] [cursor=pointer]:
+              - /url: https://www.rfc-editor.org/rfc/rfc8445
+            - text: is the ICE standard itself.
+        - figure [ref=f7e500]:
+          - 'figure "Board · 1:06:00 The four terms the lecturer listed: signalling, STUN, hole punching and relay. He mentioned ICE aloud and left it off." [ref=f7e501]':
+            - 'button "The four terms the lecturer listed: signalling, STUN, hole punching and relay. He mentioned ICE aloud and left it off. Open full size" [ref=f7e502] [cursor=pointer]':
+              - 'img "The four terms the lecturer listed: signalling, STUN, hole punching and relay. He mentioned ICE aloud and left it off." [ref=f7e503]'
+              - generic [ref=f7e504]: Open full size
+      - group [ref=f7e506]:
+        - generic "Check yourself Two phones on the same hostel Wi-Fi start a call while the STUN server is down. Does the call connect? What if they were on different networks?" [ref=f7e507] [cursor=pointer]:
+          - generic [ref=f7e508]: Check yourself
+          - generic [ref=f7e509]: Two phones on the same hostel Wi-Fi start a call while the STUN server is down. Does the call connect? What if they were on different networks?
+      - group [ref=f7e510]:
+        - generic "Check yourself A peer-to-peer call has run for ten minutes when the signalling server crashes. A minute later Peer 2, whose candidates were all on Wi-Fi, walks out of range onto mobile data. What happens at each step?" [ref=f7e511] [cursor=pointer]:
+          - generic [ref=f7e512]: Check yourself
+          - generic [ref=f7e513]: A peer-to-peer call has run for ten minutes when the signalling server crashes. A minute later Peer 2, whose candidates were all on Wi-Fi, walks out of range onto mobile data. What happens at each step?
+      - group [ref=f7e514]:
+        - generic "Check yourself Peer 1 already has a TCP connection to the app's server. Why does it ask STUN from its media socket instead of reusing the public port the server sees on that connection?" [ref=f7e515] [cursor=pointer]:
+          - generic [ref=f7e516]: Check yourself
+          - generic [ref=f7e517]: Peer 1 already has a TCP connection to the app's server. Why does it ask STUN from its media socket instead of reusing the public port the server sees on that connection?
+    - generic [ref=f7e518]:
+      - generic [ref=f7e519]:
+        - button "Mark unit done" [ref=f7e520] [cursor=pointer]
+        - paragraph [ref=f7e523]: Tap when you could explain this to a friend.
+      - navigation "Units" [ref=f7e524]:
+        - link "Previous Why can't two phones just send each other packets?" [ref=f7e525] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/02-phone-to-phone
+          - generic [ref=f7e526]: Previous
+          - text: Why can't two phones just send each other packets?
+        - link "Next · Unit 4 What happens when ten people join the same call?" [ref=f7e527] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/04-group-calls
+          - generic [ref=f7e528]: Next · Unit 4
+          - text: What happens when ten people join the same call?

@@ -1,0 +1,332 @@
+- generic [ref=f3e3]:
+  - link "Skip to content" [ref=f3e4] [cursor=pointer]:
+    - /url: "#VPContent"
+  - banner:
+    - generic:
+      - generic:
+        - generic:
+          - link "Advanced HLD, read not watched" [ref=f3e6] [cursor=pointer]:
+            - /url: /adv-hld/
+          - generic [ref=f3e8]:
+            - button "Search" [ref=f3e11] [cursor=pointer]:
+              - generic [ref=f3e15]:
+                - generic [ref=f3e16]: Ctrl
+                - generic [ref=f3e17]: K
+            - navigation "Main Navigation" [ref=f3e18]:
+              - link "Sessions" [ref=f3e20] [cursor=pointer]:
+                - /url: /adv-hld/
+              - link "Basics" [ref=f3e22] [cursor=pointer]:
+                - /url: /adv-hld/basics
+              - link "Glossary" [ref=f3e24] [cursor=pointer]:
+                - /url: /adv-hld/glossary
+              - link "Interview bank" [ref=f3e26] [cursor=pointer]:
+                - /url: /adv-hld/interview-bank
+            - button "extra navigation" [ref=f3e29] [cursor=pointer]
+  - main [ref=f3e32]:
+    - generic [ref=f3e33]:
+      - paragraph [ref=f3e34]:
+        - link "Session 4 · WebRTC, scaling and consistent hashing" [ref=f3e35] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/
+        - generic [ref=f3e36]: Unit 7 of 10 · 8 min
+      - generic [ref=f3e37]:
+        - generic "1. Why can't a video call run over a WebSocket?" [ref=f3e38]
+        - generic "2. Why can't two phones just send each other packets?" [ref=f3e44]
+        - generic "3. How does a call find a working path between two phones?" [ref=f3e50]
+        - generic "4. What happens when ten people join the same call?" [ref=f3e56]
+        - generic "5. Should you buy a bigger server or add more servers?" [ref=f3e62]
+        - generic "6. Why is adding app servers easy but splitting a database hard?" [ref=f3e68]
+        - generic "7. How do you decide which shard holds each user?" [ref=f3e74]
+        - generic "8. How does a hash ring keep most users in place?" [ref=f3e80]
+        - generic "9. What stops one dead shard from taking down the next?" [ref=f3e86]
+        - generic "10. What can virtual nodes still get wrong?" [ref=f3e92]
+        - generic [ref=f3e98]: 0 of 10 done
+      - heading "How do you decide which shard holds each user?" [level=1] [ref=f3e99]
+    - generic [aria-hidden]:
+      - generic:
+        - generic: Shard router 1
+        - generic: Shard router 2
+        - generic: Metadata DB
+        - generic: Shard 0
+        - generic: Shard 1
+        - generic: Shard 4
+    - generic [ref=f3e101]:
+      - generic [ref=f3e102]:
+        - paragraph [ref=f3e104]:
+          - text: A database is split across four machines, S0 to S3, by
+          - code [ref=f3e105]: user_id
+          - text: ; each holds a
+          - strong [ref=f3e106]: shard
+          - text: ", a slice of the rows. The"
+          - strong [ref=f3e107]: shard router
+          - text: ", whatever maps a key to its shard, needs a rule that turns a user ID into a shard number. The lecturer calls this the load balancer too, the name he also gives the box in front of the app servers. The simplest rule is"
+          - code [ref=f3e108]: user_id mod 4
+          - text: ": user 45 goes to S1, and every read for user 45 finds it there. Then the data outgrows four machines, S4 is added, and the rule becomes"
+          - code [ref=f3e109]: user_id mod 5
+          - text: . The lanes show S0, S1 and S4.
+        - figure [ref=f3e110]:
+          - 'img "Shard router 1: 45 mod 4 = 1. Shard router 1 to Shard 1: read user 45. Shard 1 to Shard router 1, reply: found. Shard 4: S4 added. Shard router 1: 45 mod 5 = 0. Shard router 1 to Shard 0: read user 45. Shard 0, problem: not here" [ref=f3e111]':
+            - img [aria-hidden] [ref=f3e112]:
+              - generic [ref=f3e113]: 45 mod 4 = 1
+              - generic [ref=f3e116]: read user 45
+              - generic [ref=f3e118]: found
+              - generic [ref=f3e120]: S4 added
+              - generic [ref=f3e124]: 45 mod 5 = 0
+              - generic [ref=f3e127]: read user 45
+              - generic [ref=f3e129]: not here
+        - complementary [ref=f3e134]:
+          - paragraph [ref=f3e135]: Predict first
+          - paragraph [ref=f3e136]:
+            - text: After the switch to
+            - code [ref=f3e137]: mod 5
+            - text: ", roughly what fraction of all users sit on the wrong shard until their data is moved?"
+      - heading [level=2] [ref=f3e138]:
+        - text: mod N spreads users evenly, if the IDs cooperate
+        - link "Permalink to \"mod N spreads users evenly, if the IDs cooperate\"" [ref=f3e139] [cursor=pointer]:
+          - /url: "#mod-n-spreads-users-evenly-if-the-ids-cooperate"
+          - text: "#"
+      - generic [ref=f3e140]:
+        - generic [ref=f3e141]:
+          - paragraph [ref=f3e142]:
+            - text: The lecturer asked what rule the router should run. Students suggested consistent hashing; he started with the simplest rule instead, and assumed
+            - code [ref=f3e143]: user_id
+            - text: had already been chosen as the
+            - strong [ref=f3e144]: shard key
+            - text: (his word is partition key), the column whose value decides each row's shard.
+          - paragraph [ref=f3e145]:
+            - code [ref=f3e146]: mod
+            - text: "gives the remainder after dividing: 45 = 11 × 4 + 1, so"
+            - code [ref=f3e147]: 45 mod 4
+            - text: is 1.
+            - code [ref=f3e148]: user_id mod 4
+            - text: "is always 0, 1, 2 or 3, one value per shard. With sequential IDs the users cycle through the shards: 1 to S1, 2 to S2, 3 to S3, 4 to S0, 5 to S1 again, and so on to 11 on S3. Over many users, each shard gets about a quarter."
+        - figure [ref=f3e149]:
+          - 'figure "Board · 1:45:50 The router computing userId % 4: IDs 4, 8, 12 on shard 0; 1, 5, 9 on shard 1; 2, 6, 10 on shard 2; 3, 7, 11 on shard 3." [ref=f3e150]':
+            - 'button "The router computing userId % 4: IDs 4, 8, 12 on shard 0; 1, 5, 9 on shard 1; 2, 6, 10 on shard 2; 3, 7, 11 on shard 3. Open full size" [ref=f3e151] [cursor=pointer]':
+              - 'img "The router computing userId % 4: IDs 4, 8, 12 on shard 0; 1, 5, 9 on shard 1; 2, 6, 10 on shard 2; 3, 7, 11 on shard 3." [ref=f3e152]'
+              - generic [ref=f3e153]: Open full size
+        - generic [ref=f3e155]:
+          - paragraph [ref=f3e156]:
+            - text: "That evenness holds only if the IDs are spread evenly. The lecturer assumed sequential IDs and noted that real ones need not be. Patterns break it: if every ID were even,"
+            - code [ref=f3e157]: mod 4
+            - text: would only ever give 0 or 2, and S1 and S3 would sit empty. Hashing the ID first scrambles patterns like these;
+            - link "How does a hash ring keep most users in place?" [ref=f3e158] [cursor=pointer]:
+              - /url: /adv-hld/sessions/scaling-consistent-hashing/08-hash-ring
+            - text: covers what makes a hash function good.
+          - group [ref=f3e159]:
+            - generic "Where patterned IDs come from auto-increment steps UUIDs" [ref=f3e160] [cursor=pointer]:
+              - generic [ref=f3e161]: Where patterned IDs come from
+              - generic [ref=f3e162]:
+                - generic [ref=f3e163]: auto-increment steps
+                - generic [ref=f3e164]: UUIDs
+      - paragraph [ref=f3e165]:
+        - strong [ref=f3e166]: Round robin
+        - text: "rotates per request: the first request to server 1, the second to server 2, whoever sent them."
+        - code [ref=f3e167]: user_id mod N
+        - text: "is fixed per key: user 45 lands on S1 every time. A shard needs exactly that; round robin suits app servers, where any copy can answer. The lecturer called"
+        - code [ref=f3e168]: mod N
+        - text: round robin because the IDs cycle, and a student rightly objected that requests arrive in any order.
+      - heading [level=2] [ref=f3e169]:
+        - text: Why does mod N move almost everyone?
+        - link "Permalink to \"Why does mod N move almost everyone?\"" [ref=f3e170] [cursor=pointer]:
+          - /url: "#why-does-mod-n-move-almost-everyone"
+          - text: "#"
+      - generic [ref=f3e171]:
+        - generic [ref=f3e172]:
+          - paragraph [ref=f3e173]: "Before trying it, students predicted the trouble: adding a server means relocating data, maybe downtime, and a crashed server breaks things too. The board's six users show how much moves when S4 is added."
+          - table [ref=f3e174]:
+            - rowgroup [ref=f3e175]:
+              - row [ref=f3e176]:
+                - columnheader "User" [ref=f3e177]
+                - columnheader "mod 4" [ref=f3e178]
+                - columnheader "mod 5" [ref=f3e179]
+                - columnheader "Moves?" [ref=f3e180]
+            - rowgroup [ref=f3e181]:
+              - row [ref=f3e182]:
+                - cell "45" [ref=f3e183]
+                - cell "1" [ref=f3e184]
+                - cell "0" [ref=f3e185]
+                - cell "yes" [ref=f3e186]
+              - row [ref=f3e187]:
+                - cell "41" [ref=f3e188]
+                - cell "1" [ref=f3e189]
+                - cell "1" [ref=f3e190]
+                - cell "no" [ref=f3e191]
+              - row [ref=f3e192]:
+                - cell "39" [ref=f3e193]
+                - cell "3" [ref=f3e194]
+                - cell "4" [ref=f3e195]
+                - cell "yes" [ref=f3e196]
+              - row [ref=f3e197]:
+                - cell "50" [ref=f3e198]
+                - cell "2" [ref=f3e199]
+                - cell "0" [ref=f3e200]
+                - cell "yes" [ref=f3e201]
+              - row [ref=f3e202]:
+                - cell "52" [ref=f3e203]
+                - cell "0" [ref=f3e204]
+                - cell "2" [ref=f3e205]
+                - cell "yes" [ref=f3e206]
+              - row [ref=f3e207]:
+                - cell "53" [ref=f3e208]
+                - cell "1" [ref=f3e209]
+                - cell "3" [ref=f3e210]
+                - cell "yes" [ref=f3e211]
+        - figure [ref=f3e212]:
+          - 'figure "Board · 1:50:00 The six users under userId % 4: 52 on shard 0; 45, 41 and 53 on shard 1; 50 on shard 2; 39 on shard 3." [ref=f3e213]':
+            - 'button "The six users under userId % 4: 52 on shard 0; 45, 41 and 53 on shard 1; 50 on shard 2; 39 on shard 3. Open full size" [ref=f3e214] [cursor=pointer]':
+              - 'img "The six users under userId % 4: 52 on shard 0; 45, 41 and 53 on shard 1; 50 on shard 2; 39 on shard 3." [ref=f3e215]'
+              - generic [ref=f3e216]: Open full size
+        - generic [ref=f3e218]:
+          - paragraph [ref=f3e219]: Five of six move. Only 41 stays.
+          - paragraph [ref=f3e220]:
+            - text: In general, going from N to N + 1 shards, a key stays only if
+            - code [ref=f3e221]: k mod N
+            - text: equals
+            - code [ref=f3e222]: k mod (N + 1)
+            - text: . Over a long run of consecutive IDs, that holds for about 1/(N + 1) of them. From 4 to 5 shards, about 20% stay and
+            - strong [ref=f3e223]: 80% of the users move
+            - text: ", usually taking most of the data with them, and almost every shard sends data to almost every other. The rule has N inside it, so changing N changes the answer for nearly everyone."
+          - group [ref=f3e224]:
+            - generic "Why about 1/(N + 1) stay a 20-ID check" [ref=f3e225] [cursor=pointer]:
+              - generic [ref=f3e226]: Why about 1/(N + 1) stay
+              - generic [ref=f3e227]: a 20-ID check
+      - generic [ref=f3e229]:
+        - generic [ref=f3e230]:
+          - paragraph [ref=f3e231]:
+            - text: Moving that much data need not stop the system. MongoDB
+            - link "migrates data in the background" [ref=f3e232] [cursor=pointer]:
+              - /url: https://www.mongodb.com/docs/manual/core/sharding-balancer-administration/
+            - text: "while the old shard keeps serving, and pauses reads and writes to that collection on the giving shard only briefly, at the switch. Still, copying most of a database costs bandwidth and load for a long time, and every step can go wrong. The lecturer said it means downtime: stop the system, redistribute, restart."
+          - paragraph [ref=f3e233]:
+            - text: "A crash can change N too. The lecturer's point was conditional: the trouble comes if the number changes. If S2 dies and the router renumbers the three survivors 0 to 2 and switches to"
+            - code [ref=f3e234]: mod 3
+            - text: ", about 75% of users go to a shard that doesn't hold their data. A short blip shouldn't change N at all."
+        - figure [ref=f3e235]:
+          - 'figure "Board · 1:49:30 userId % 5 after shard 4 joins: 50 and 45 on shard 0, 41 on 1, 52 on 2, 53 on 3, 39 on the new shard 4. The curved arrows on the left sketch data moving between shards." [ref=f3e236]':
+            - 'button "userId % 5 after shard 4 joins: 50 and 45 on shard 0, 41 on 1, 52 on 2, 53 on 3, 39 on the new shard 4. The curved arrows on the left sketch data moving between shards. Open full size" [ref=f3e237] [cursor=pointer]':
+              - 'img "userId % 5 after shard 4 joins: 50 and 45 on shard 0, 41 on 1, 52 on 2, 53 on 3, 39 on the new shard 4. The curved arrows on the left sketch data moving between shards." [ref=f3e238]'
+              - generic [ref=f3e239]: Open full size
+      - blockquote [ref=f3e241]:
+        - paragraph [ref=f3e242]: Whatever decides a user's shard must give every router the same answer, and changing the fleet should change as few answers as possible.
+      - paragraph [ref=f3e243]:
+        - code [ref=f3e244]: mod N
+        - text: passes the first test, since every router computes the same formula, and fails the second.
+      - heading [level=2] [ref=f3e245]:
+        - text: A map instead of a formula
+        - link "Permalink to \"A map instead of a formula\"" [ref=f3e246] [cursor=pointer]:
+          - /url: "#a-map-instead-of-a-formula"
+          - text: "#"
+      - generic [ref=f3e247]:
+        - paragraph [ref=f3e249]:
+          - text: So drop the formula and store the answer. The router keeps a
+          - strong [ref=f3e250]: lookup map
+          - text: "from each user ID to its shard. The board's map: users 50 and 41 on S0, 49 and 45 on S1, 47 and 30 on S2, 39 and 31 on S3. When S4 is added, existing users stay where they are and new users, such as 65 and 70, go to S4. No data moves."
+        - figure [ref=f3e251]:
+          - 'figure "Board · 1:52:50 The lookup map: 50 and 41 on shard 0, 49 and 45 on 1, 47 and 30 on 2, 39 and 31 on 3, new users 65 and 70 on the new shard 4." [ref=f3e252]':
+            - 'button "The lookup map: 50 and 41 on shard 0, 49 and 45 on 1, 47 and 30 on 2, 39 and 31 on 3, new users 65 and 70 on the new shard 4. Open full size" [ref=f3e253] [cursor=pointer]':
+              - 'img "The lookup map: 50 and 41 on shard 0, 49 and 45 on 1, 47 and 30 on 2, 39 and 31 on 3, new users 65 and 70 on the new shard 4." [ref=f3e254]'
+              - generic [ref=f3e255]: Open full size
+        - generic [ref=f3e257]:
+          - paragraph [ref=f3e258]:
+            - text: "A student predicted hot shards. Asked why, he said old shards would hold old accounts that might no longer be used. The lecturer agreed: in many apps the recent sign-ups are the active ones, and few people who opened a Facebook account 10 or 20 years ago still use it. So the newest shard gets hammered while old ones idle. Treat that as a guess about the workload, true for some apps, not a law. Even a perfectly even split of users can leave one shard far busier, because owning users and carrying their load are different things;"
+            - link "What stops one dead shard from taking down the next?" [ref=f3e259] [cursor=pointer]:
+              - /url: /adv-hld/sessions/scaling-consistent-hashing/09-virtual-nodes
+            - text: works through it in "Owning a key is not carrying its load".
+          - paragraph [ref=f3e260]:
+            - text: The lecturer's fix is to
+            - strong [ref=f3e261]: rebalance periodically
+            - text: ": every six months or a year, he suggested, at the quietest hour, move some recent users to other shards and update the map. He kept that job separate from adding a shard. In practice you rebalance when the numbers show a shard running hot, not only by the calendar, and some databases do it for you: MongoDB's"
+            - link "balancer" [ref=f3e262] [cursor=pointer]:
+              - /url: https://www.mongodb.com/docs/manual/core/sharding-balancer-administration/
+            - text: starts moving data as soon as a new shard leaves the cluster uneven.
+      - generic [ref=f3e263]:
+        - generic [ref=f3e264]:
+          - paragraph [ref=f3e265]: Where does the map live? The lecturer kept it in a database and had the router load it into RAM at startup, so each lookup is an in-memory hash map read.
+          - paragraph [ref=f3e266]: A student worried that the router would become the single source of truth for this data. It shouldn't. The metadata database owns the map; routers only cache it. A new user's entry is written to the metadata database before the router relies on it, so restarting a router loses nothing.
+        - figure [ref=f3e267]:
+          - 'img "Metadata DB to Shard router 1: load map at startup. Shard router 1 to Metadata DB: save user 65 → 4. Shard router 1 to Shard 4: create user 65. Shard router 1: user 45 → 1. Shard router 1 to Shard 1: read user 45. Shard 1 to Shard router 1, reply: found" [ref=f3e268]':
+            - img [aria-hidden] [ref=f3e269]:
+              - generic [ref=f3e270]: load map at startup
+              - generic [ref=f3e272]: save user 65 → 4
+              - generic [ref=f3e274]: create user 65
+              - generic [ref=f3e276]: user 45 → 1
+              - generic [ref=f3e279]: read user 45
+              - generic [ref=f3e281]: found
+      - heading [level=2] [ref=f3e283]:
+        - text: Every request passes through the router
+        - link "Permalink to \"Every request passes through the router\"" [ref=f3e284] [cursor=pointer]:
+          - /url: "#every-request-passes-through-the-router"
+          - text: "#"
+      - generic [ref=f3e285]:
+        - generic [ref=f3e286]:
+          - complementary [ref=f3e287]:
+            - paragraph [ref=f3e288]: Predict first
+            - paragraph [ref=f3e289]: A student said storing the map would make the router too heavy. Is the real problem the memory, the number of requests, or something else? Does your answer change between one router and twenty?
+          - paragraph [ref=f3e290]:
+            - strong [ref=f3e291]: Memory is fine.
+            - text: "Another student pointed out that 10 million user IDs at 16 bytes each fit easily: that is 160 MB. The lecturer scaled it to a billion users: 16 GB. That counts the IDs alone; shard numbers and the hash map's own overhead can multiply it, yet it still fits in one large machine's RAM. And with a billion users you are among the biggest apps on earth."
+          - paragraph [ref=f3e292]:
+            - strong [ref=f3e293]: Requests are the limit.
+            - text: Every request passes through the router before it reaches a shard, so a router must be very light; the lecturer said ideally it holds no data at all, since every lookup adds time. What sets its load is not how many users are registered but how many requests arrive per second and how much work each takes. Past what one machine can handle, requests time out. So you run many routers, spread across the world near your users.
+        - figure [ref=f3e294]:
+          - 'figure "Board · 1:58:10 Every request scribbled through the one router before it reaches any shard: the router, not the map''s size, is the bottleneck." [ref=f3e295]':
+            - 'button "Every request scribbled through the one router before it reaches any shard: the router, not the map''s size, is the bottleneck. Open full size" [ref=f3e296] [cursor=pointer]':
+              - 'img "Every request scribbled through the one router before it reaches any shard: the router, not the map''s size, is the bottleneck." [ref=f3e297]'
+              - generic [ref=f3e298]: Open full size
+      - generic [ref=f3e300]:
+        - paragraph [ref=f3e302]:
+          - strong [ref=f3e303]: Consistency is the real cost.
+          - text: Now every router holds a copy of the map, and copies can disagree. Say a rebalance moves user 45 from S1 to S4. Shard router 1 has the new map; shard router 2 doesn't yet. Shard router 2 sends user 45's reads to S1, which finds no such user, so the app shows a 404, not found; a new row written through shard router 2 lands on S1, where later reads will never look. Even a single router's copy can lag its database while a migration runs.
+        - figure [ref=f3e304]:
+          - 'img "Metadata DB to Shard router 1: user 45 now on 4. Shard router 1 to Shard 4: read user 45. Shard 4 to Shard router 1, reply: found. Shard router 2 to Shard 1: read user 45, old map. Shard 1, problem: not here, 404" [ref=f3e305]':
+            - img [aria-hidden] [ref=f3e306]:
+              - generic [ref=f3e307]: user 45 now on 4
+              - generic [ref=f3e309]: read user 45
+              - generic [ref=f3e311]: found
+              - generic [ref=f3e313]: read user 45, old map
+              - generic [ref=f3e315]: not here, 404
+      - paragraph [ref=f3e319]: Real systems keep the map and let the shards check. A shard rejects or redirects a request for data it no longer owns, or one routed with an old version of the map, and the router fetches the new map and retries. A stale map then usually costs a retry instead of a wrong answer. The lecturer took the consistency problem as the reason load balancers avoid holding data at all.
+      - group [ref=f3e320]:
+        - generic "How real systems live with stale maps MongoDB Redis Cluster" [ref=f3e321] [cursor=pointer]:
+          - generic [ref=f3e322]: How real systems live with stale maps
+          - generic [ref=f3e323]:
+            - generic [ref=f3e324]: MongoDB
+            - generic [ref=f3e325]: Redis Cluster
+      - paragraph [ref=f3e326]:
+        - text: "With one router the map is a perfectly good design. The lecturer's wider point: no design is always bad or always good, only a trade-off, like the speed-or-reliability choice in"
+        - link "Why can't a video call run over a WebSocket?" [ref=f3e327] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/01-video-over-websocket
+        - text: ". Here the map is simple and moves no data when you add shards, and it makes keeping the copies in sync your problem, a much harder one once you run several routers. The next unit removes the map: every router computes the answer, and adding a shard moves only a slice of the users."
+      - group [ref=f3e328]:
+        - generic "Check yourself A database runs on 9 shards with user_id mod 9 and adds a 10th. About what share of users must move? What if instead one of 10 shards crashes and the router drops to mod 9?" [ref=f3e329] [cursor=pointer]:
+          - generic [ref=f3e330]: Check yourself
+          - generic [ref=f3e331]:
+            - text: A database runs on 9 shards with
+            - code [ref=f3e332]: user_id mod 9
+            - text: and adds a 10th. About what share of users must move? What if instead one of 10 shards crashes and the router drops to
+            - code [ref=f3e333]: mod 9
+            - text: "?"
+      - group [ref=f3e334]:
+        - generic "Check yourself User 45 opens the app five times in a row. Where do the five requests go under per-request round robin across four app servers, and under user_id mod 4 across four shards? Which rule suits which tier?" [ref=f3e335] [cursor=pointer]:
+          - generic [ref=f3e336]: Check yourself
+          - generic [ref=f3e337]:
+            - text: User 45 opens the app five times in a row. Where do the five requests go under per-request round robin across four app servers, and under
+            - code [ref=f3e338]: user_id mod 4
+            - text: across four shards? Which rule suits which tier?
+      - group [ref=f3e339]:
+        - generic "Check yourself DNS is also a huge map, from names to addresses, copied into caches all over the world. Why can DNS live with stale copies when a shard router's map can't, unless the shards help?" [ref=f3e340] [cursor=pointer]:
+          - generic [ref=f3e341]: Check yourself
+          - generic [ref=f3e342]: DNS is also a huge map, from names to addresses, copied into caches all over the world. Why can DNS live with stale copies when a shard router's map can't, unless the shards help?
+    - generic [ref=f3e343]:
+      - generic [ref=f3e344]:
+        - button "Mark unit done" [ref=f3e345] [cursor=pointer]
+        - paragraph [ref=f3e348]: Tap when you could explain this to a friend.
+      - navigation "Units" [ref=f3e349]:
+        - link "Previous Why is adding app servers easy but splitting a database hard?" [ref=f3e350] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/06-stateless-or-stateful
+          - generic [ref=f3e351]: Previous
+          - text: Why is adding app servers easy but splitting a database hard?
+        - link "Next · Unit 8 How does a hash ring keep most users in place?" [ref=f3e352] [cursor=pointer]:
+          - /url: /adv-hld/sessions/scaling-consistent-hashing/08-hash-ring
+          - generic [ref=f3e353]: Next · Unit 8
+          - text: How does a hash ring keep most users in place?

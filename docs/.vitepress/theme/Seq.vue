@@ -46,7 +46,7 @@ const root = ref<HTMLElement>()
 const width = ref(560)
 let ro: ResizeObserver | undefined
 onMounted(() => {
-  ro = new ResizeObserver(([e]) => (width.value = Math.max(280, Math.round(e.contentRect.width))))
+  ro = new ResizeObserver(([e]) => (width.value = Math.max(200, Math.round(e.contentRect.width))))
   ro.observe(root.value!)
 })
 onBeforeUnmount(() => ro?.disconnect())
@@ -59,8 +59,8 @@ const side = (i: number) => (i < (n.value - 1) / 2 || n.value === 1 ? 1 : -1)
 // Widths are estimates for the mono font: 8.6px a character at 14px, 7.9px at 13px plus the tag's padding.
 const fit = (x: number, w: number) => Math.min(Math.max(x, w / 2 + 2), width.value - w / 2 - 2)
 // A label wider than the room it has breaks once, at the space nearest its middle.
-const wrap = (label: string, room: number) => {
-  if (label.length * 8.6 <= room) return [label]
+const wrap = (label: string, room: number, ch = 8.6) => {
+  if (label.length * ch <= room) return [label]
   const spaces = [...label.matchAll(/ /g)].map((m) => m.index!)
   if (!spaces.length) return [label]
   const at = spaces.reduce((a, b) => (Math.abs(b - label.length / 2) < Math.abs(a - label.length / 2) ? b : a))
@@ -71,11 +71,28 @@ const labelX = (s: { from: number; to: number; label: string }) =>
   fit((laneX(s.from) + laneX(s.to)) / 2, Math.max(...msgLines(s).map((l) => l.length)) * 8.6)
 const loopLines = (s: { from: number; label: string }) =>
   wrap(s.label, side(s.from) > 0 ? width.value - laneX(s.from) - 40 : laneX(s.from) - 40)
+const tagLines = (s: { label: string }) => wrap(s.label, width.value - 28, 7.9)
 const tagBox = (s: { at: number[]; label: string }) => {
   const xs = s.at.map(laneX)
-  const w = Math.max(Math.max(...xs) - Math.min(...xs) + 340, s.label.length * 7.9 + 40)
-  return { x: fit((Math.max(...xs) + Math.min(...xs)) / 2, s.label.length * 7.9 + 24) - w / 2, w }
+  const tw = Math.max(...tagLines(s).map((l) => l.length)) * 7.9 + 24
+  // The box hugs the tag and stays inside the slice: a wider invisible box would widen the page on small phones.
+  const w = Math.min(tw + 8, width.value)
+  return { x: fit((Math.max(...xs) + Math.min(...xs)) / 2, w), w, extra: (tagLines(s).length - 1) * 16 }
 }
+
+// What a screen reader hears: the steps in words, with the actors' names instead of their ids.
+const spoken = computed(() => {
+  const name = (i: number) => actors.value[i]?.label ?? ''
+  return steps.value
+    .map((s) => {
+      if (s.kind === 'gap') return ''
+      if (s.kind === 'tag') return `${s.at.map(name).join(' and ')}${s.tone === 'bad' ? ', problem' : ''}: ${s.label}`
+      if (s.from === s.to) return `${name(s.from)}: ${s.label}`
+      return `${name(s.from)} to ${name(s.to)}${s.style === 'rep' ? ', reply' : ''}: ${s.label}${s.style === 'lost' ? ' (lost)' : ''}`
+    })
+    .filter(Boolean)
+    .join('. ')
+})
 
 const rows = computed(() => {
   let y = 14
@@ -89,7 +106,7 @@ const height = computed(() => (rows.value.at(-1)?.y ?? 0) + ROW + 4)
 </script>
 
 <template>
-  <div ref="root" class="seq" :class="{ own }" role="img" :aria-label="lines.filter((l) => !l.startsWith('actors:')).join('; ')">
+  <div ref="root" class="seq" :class="{ own }" role="img" :aria-label="spoken">
     <div class="seq-heads" :style="{ '--lanes': n }" aria-hidden="true"><span v-for="a in actors" :key="a.id">{{ a.label }}</span></div>
     <svg :width="width" :height="height" :viewBox="`0 0 ${width} ${height}`" aria-hidden="true">
       <defs>
@@ -115,9 +132,11 @@ const height = computed(() => (rows.value.at(-1)?.y ?? 0) + ROW + 4)
           </text>
         </template>
         <template v-else-if="s.kind === 'tag' && s.at.length">
-          <!-- Wide and unclipped, so a long tag keeps its border even on an edge lane. -->
-          <foreignObject :x="tagBox(s).x" :y="y + 12" :width="tagBox(s).w" height="30" style="overflow: visible">
-            <div class="seq-tag-wrap"><span :class="['seq-tag', s.tone]">{{ s.label }}</span></div>
+          <!-- Unclipped, so a width estimate that runs short never cuts the tag's border. -->
+          <foreignObject :x="tagBox(s).x - tagBox(s).w / 2" :y="y + 12 - tagBox(s).extra / 2" :width="tagBox(s).w" :height="30 + tagBox(s).extra" style="overflow: visible">
+            <div class="seq-tag-wrap">
+              <span :class="['seq-tag', s.tone]"><template v-for="(l, j) in tagLines(s)" :key="j"><br v-if="j" />{{ l }}</template></span>
+            </div>
           </foreignObject>
         </template>
       </g>

@@ -41,7 +41,18 @@ export default defineConfig({
       { text: 'Interview bank', link: '/interview-bank' },
     ],
     outline: { level: [2, 2], label: 'On this page' },
-    search: { provider: 'local' },
+    search: {
+      provider: 'local',
+      options: {
+        // Unit and session titles live in frontmatter (the theme draws the h1), and search drops text before the
+        // first heading; prepend the title so titles and opening paragraphs are indexed.
+        _render(src, env, md) {
+          const html = md.render(src, env)
+          if (env.frontmatter?.search === false) return ''
+          return env.frontmatter?.title && !html.includes('<h1') ? md.render(`# ${env.frontmatter.title}`) + html : html
+        },
+      },
+    },
     docFooter: { prev: 'Previous', next: 'Next' },
   },
 })
