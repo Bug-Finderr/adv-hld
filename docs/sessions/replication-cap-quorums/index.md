@@ -10,7 +10,7 @@ summary: "What a good shard key still can't fix, keys for chat and seat booking,
 - Name what a good shard key still leaves broken (hot shards, moving data while it is in use, fan-out, transactions across shards) and pick a fix for each.
 - Choose a shard key for a workload you haven't seen by listing its requests first, and keep the rows one rule guards, such as one train seat, on one shard.
 - Say what a write-ahead log protects, what only a copy on another machine protects, and who keeps the copies in step.
-- Decide per API whether a cut-off replica should answer or refuse during a partition, and what fresh reads cost in latency when there is no partition.
+- Decide per API whether a cut-off replica should answer or refuse during a partition (CP or AP), what happens when both sides keep taking writes, and what fresh reads cost in latency when there is no partition.
 - Say what "saved" promises when the leader waits for no follower, one, a majority or all of them, and what each choice costs.
 - Check that reads and writes overlap with R + W > N, tune R and W for a workload, and say what the rule does not promise.
 - Explain how replicas elect a new leader, why Raft confirms a write only after a majority holds it, and how the new leader repairs the other logs.
@@ -27,14 +27,16 @@ The class opened with a recap of [Caching and sharding](/sessions/caching-shardi
 
 This session starts with what sharding breaks even with a good key, then practises picking keys on the class's own workloads: a viral iPhone launch, WhatsApp and Slack, and IRCTC selling the same seat twice. Then it adds **replication**, the same data on several machines, so losing one server need not lose the data. Copies bring the question the cache recap ended on: when copies disagree, which one do you trust, and what do you pay to keep them in step? The answers run from per-feature consistency choices to quorums, and end with a bank's ₹1,300 balance surviving a leader's crash under Raft.
 
-## The exercises the lecturer pointed back to
+## The assignment
 
-This class posted no assignment of its own. The lecturer closed by asking everyone to solve the coding exercises from the two previous classes:
+The class's assignment is 24 multiple-correct questions, half on CAP and PACELC, half on replication. The Raft leader election coding problem posted with [Case study: video streaming](/sessions/video-streaming/) is taught here too, in the last two units. [Exam and assignment prep](/sessions/replication-cap-quorums/exam-prep) maps both to the units, translates the problems' words and has practice in the same format.
+
+The lecturer also closed by asking everyone to solve the coding exercises from the two previous classes:
 
 - **An LRU cache whose entries expire**: [What do you throw out when the cache is full?](/sessions/caching-sharding/04-the-cache-is-full-what-do) and [What could go wrong if cached copies just expire?](/sessions/caching-sharding/06-expiry)
 - **An LFU cache on each of several servers, entries expiring**: [Can another server see what this server cached?](/sessions/caching-sharding/03-shared-or-local). Its aim, in the lecturer's words, is that the same query can return different values depending on which server answers, the problem this session's replicas face.
-- **A load balancer on a hash ring with virtual nodes**: [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/). When a server joins or leaves, only the slices next to its points change owner, as [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) recalls.
+- **A shard router on a hash ring with virtual nodes**, which the exercise calls a load balancer: [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/). When a server joins or leaves, only the slices next to its points change owner, as [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) recalls.
 
-[Exam and assignment prep](/sessions/replication-cap-quorums/exam-prep) lists what to revise for each.
+The prep page lists what to revise for each.
 
 [Case study: video streaming](/sessions/video-streaming/) comes next: one full design, for recorded video and a live cricket match.

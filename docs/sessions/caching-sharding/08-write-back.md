@@ -141,8 +141,8 @@ Asked which strategy to use, the lecturer answered "depends on the use case" and
 | Need | Use | What you pay |
 |---|---|---|
 | Never stale: a bank balance, stock at checkout | Skip the cache and read the primary database | Every such read hits the database |
-| Some staleness is fine, and data differs in how fresh it must be: product pages, profiles | [TTL](/sessions/caching-sharding/06-expiry), a lifetime on each entry | Stale for about one TTL, longer if a slow refill stores an old value |
-| Expensive to compute, read by many: the [contest leaderboard](/sessions/caching-sharding/07-stampede) | Scheduled refresh, the class's write-around | Stale for one interval plus the rebuild while runs are on time, longer if they fail; rebuilds even when nothing changed |
+| Some staleness is fine, and data differs in how fresh it must be: product pages, profiles | TTL, a lifetime on each entry ([What could go wrong if cached copies just expire?](/sessions/caching-sharding/06-expiry)) | Stale for about one TTL, longer if a slow refill stores an old value |
+| Expensive to compute, read by many: the contest leaderboard ([What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede)) | Scheduled refresh, the class's write-around | Stale for one interval plus the rebuild while runs are on time, longer if they fail; rebuilds even when nothing changed |
 | A flood of writes, and losing some is fine: views | Write-back | Writes held only in RAM, or a batch the flush job drops, are gone for good |
 :::
 

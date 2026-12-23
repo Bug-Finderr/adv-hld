@@ -75,6 +75,10 @@ Sharding doesn't help here. It splits the rows so that each row lives on exactly
 1. **Better odds, not a guarantee.** "Nothing guarantees anything," the lecturer said: keep the same data on 100 servers and all 100 can still be destroyed. Copies in different buildings or regions are far less likely to be lost together than copies in one rack.
 2. **More read capacity.** Reads can be spread across the copies. The lecturer went back to his drawing of the hot shard from the start of the class, in [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks), and circled the overloaded shard: give it replicas and its reads can be shared out. Replicas spread reads, not writes, because every copy still has to apply every write.
 
+Copies cost disk. Every copy holds all of its shard's data, so keeping each item on N machines, a **replication factor** of N, fills N times the space. Twelve disks of 4 TB are 48 TB raw. With one copy of each item they hold 48 TB of distinct data; with three copies of each, 16 TB. Usable space is raw space divided by N. Copies buy survival and reads, never room.
+
+A cache is a copy too, a kind of replication for reads, but a partial one: it holds only the data read recently and drops entries when it fills. It adds read capacity. Kept only in RAM, as caches usually are, it loses everything on a restart, so it never stands in for a replica when the point is keeping data safe ([Where can a copy of the data live?](/sessions/caching-sharding/01-where-copies-live)).
+
 :::: beat
 Should you shard or replicate? Both: they solve different problems. The lecturer drew one database holding A, B and C, then split it, then copied it whole, then did both: each shard gets at least one replica, so its data can survive a lost machine and its reads have more than one server to go to.
 
@@ -90,9 +94,10 @@ Side by side, each tool fixes what the other can't, and each brings a problem of
 | | Sharding | Replication |
 |---|---|---|
 | What it does | Splits the rows across machines | Copies the same rows to several machines |
-| Each row lives on | One shard | Every replica of its shard |
-| Solves | Data or write load too big for one machine | Losing a machine; more reads than one machine can serve |
+| Each row lives on | One shard; routing maps each key to it | Every replica of its shard |
+| Solves | Data, reads or writes too big for one machine | Losing a machine; more reads than one machine can serve |
 | Does not solve | Losing a machine | Too much data; heavy writes |
+| Disk used | Each row once | Each row N times: usable space is raw ÷ N |
 | New problem | Hot shards, fan-out, cross-shard transactions | Keeping the copies in sync |
 :::
 ::::

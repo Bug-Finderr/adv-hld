@@ -143,7 +143,7 @@ Four servers serve four times as many customers. The trip to the US still takes 
 
 - Throughput of one worker: 1,000 ms ÷ 50 ms = 20 req/s.
 - With 100 workers side by side: 100 × 20 = 2,000 req/s. Latency is still 50 ms.
-- Now 3,000 req/s arrive. The extra 1,000 a second wait in a queue, the queue grows every second, and latency climbs until requests time out. **Overload turns a throughput problem into a latency problem.**
+- Now 3,000 req/s arrive. The extra 1,000 a second wait in a queue, the queue grows every second, and latency climbs until requests time out. **Overload turns a throughput problem into a latency problem.** [What happens when requests arrive faster than a server finishes?](/sessions/uneven-load-lab/05-queues-grow) works this through second by second.
 
 **Bandwidth and bits.** Network speeds are quoted in bits; file sizes in bytes. One byte is 8 bits, so divide by 8. A 100 Mbps home connection moves at most 12.5 MB per second. A 2 MB set of menu photos over a 10 Mbps mobile connection takes 2 × 8 ÷ 10 = 1.6 seconds, before counting latency. Bandwidth dominates for big downloads; latency dominates for many small requests.
 

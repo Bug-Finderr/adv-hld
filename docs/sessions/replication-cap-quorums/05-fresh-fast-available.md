@@ -108,14 +108,18 @@ A student suggested stopping reads on the cut-off follower and creating a new fo
 
 The **CAP theorem**, proved by Seth Gilbert and Nancy Lynch in 2002, says: when messages between servers can be lost, no system can guarantee both of these.
 
-- **C, consistency:** every read behaves as if there were a single copy. Once a write completes, no later read returns anything older, and once any read has returned the new value, no later read returns the old one. The formal name is **linearizability**. It is not the C of ACID, which means the data obeys its rules.
-- **A, availability:** every request that reaches a server that has not failed gets a real answer, not an error. The definition sets no deadline for that answer.
+- **C, consistency:** every read behaves as if there were a single copy. Once a write completes, no later read returns anything older, and once any read has returned the new value, no later read returns the old one. The formal name is **linearizability**; Gilbert and Lynch call it atomic consistency, and "strong consistency" usually means the same. The class's immediate consistency is the first of its two rules. C describes what clients see, not what the copies store: copies differ while a write is on its way, as long as no read can tell. It is not the C of ACID, which means the data obeys its rules.
+- **A, availability:** every request that reaches a server that has not failed gets a real answer, not an error. The definition sets no deadline, but the answer must come even if the partition never heals, so a server that waits for the heal before replying is not available.
 
 The lecturer taught it as the popular slogan: of consistency, availability and partition tolerance, pick two. Eric Brewer, who first stated the conjecture, wrote in 2012 that this "2 of 3" formulation "was always misleading". You don't get to rule partitions out, so the real choice is what each piece of data does during one: refuse on the cut-off side (C) or answer from it (A). "Partition tolerance" is a property of the design; a partition is the event it handles.
+
+Choosing C during a partition is called **CP**, and choosing A is called **AP**. Like the choice, the label belongs to one operation or one setup, not a whole company: [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) gives each API its own. And CAP forces the choice only while a partition lasts. With none, a system can be consistent and available at once; the price then is time, the next section's subject.
 
 > During a partition, a cut-off replica can't promise both an answer and the latest value. With no partition, you still choose between fast and fresh.
 
 Choosing C stops only the side that can't reach the leader. Follower 1 still hears it, so it keeps answering reads. Its answers are as fresh as the copying policy from the first section makes them: guaranteed fresh only if the leader waits for Follower 1 to apply each write before confirming it. Whether writes continue depends on how many confirmations the leader waits for, the subject of [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write)
+
+Writes face the same choice. Under C, the cut-off side refuses writes, or holds them until it can reach a majority again; in practice C looks like a request that blocks, or an error after a timeout. Under A, the cut-off side accepts writes on its own. That needs a design where it is allowed to, and it leaves conflicts to sort out after the heal, as [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) shows.
 
 A student asked whether a crashed server is a partition. No: a partition is a broken network between servers that are still running. A crashed server can't answer anyone, so there is no choice to make. But from the leader's side the two look identical: silence. The leader can only guess from how long the silence lasts, which is why failure detection runs on timeouts, as in [Who picks the new leader when the old one crashes?](/sessions/replication-cap-quorums/09-new-leader)
 
@@ -137,7 +141,7 @@ For every follower to return the new value once a write is confirmed, the leader
 :::
 ::::
 
-Daniel Abadi named this **PACELC**, said "pass-elk": if there is a **P**artition, how does the system trade **A**vailability against **C**onsistency; **E**lse, running normally, how does it trade **L**atency against **C**onsistency ([Abadi, IEEE Computer, 2012](https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf)). His point: "As soon as a DDBS [a distributed database system] replicates data, a tradeoff between consistency and latency arises", partition or not. The transcript has "Faisal's theorem" here; the board spells PACELC.
+Daniel Abadi named this **PACELC**, said "pass-elk": if there is a **P**artition, how does the system trade **A**vailability against **C**onsistency; **E**lse, running normally, how does it trade **L**atency against **C**onsistency ([Abadi, IEEE Computer, 2012](https://www.cs.umd.edu/~abadi/papers/abadi-pacelc.pdf)). His point: "As soon as a DDBS [a distributed database system] replicates data, a tradeoff between consistency and latency arises", partition or not.
 
 The write-through cache with 2PC from the start of this unit is the same choice, consistency over latency: every write waits for both the cache and the database, even on a perfect network.
 
@@ -153,6 +157,23 @@ A worked example, with made-up numbers. The leader's own write takes 1 ms. Follo
 
 You pay 40 ms on every write to buy fresh follower reads, or you skip it and live with staleness. The lecturer's warning for interviews: candidates who know CAP talk only about partitions and forget the latency that keeping copies fresh costs on an ordinary day.
 ::::
+
+:::: beat
+A design gets one letter pair for each half. **PC/EC** never trades consistency away: it refuses during a partition and pays latency on an ordinary day. **PA/EL** trades it both times, for answers during a partition and for speed otherwise. The mixed pairs exist too. No label is free: each letter pair is a trade.
+
+::: fig PACELC labels, with Abadi's 2012 examples
+| Label | During a partition | Running normally | Examples, default settings |
+|---|---|---|---|
+| PA/EL | Answers, maybe stale | Fast, maybe stale | Dynamo, Cassandra, Riak |
+| PC/EC | Refuses rather than go stale | Consistent, at a latency cost | VoltDB/H-Store, Megastore, BigTable, HBase |
+| PA/EC | Consistency suffers first | Consistent, at a latency cost | MongoDB |
+| PC/EL | Refuses rather than weaken its usual promise | Fast, maybe stale | Yahoo's PNUTS |
+:::
+
+A label describes one configuration, and settings move it: Cassandra buys consistency with latency by involving more copies per request, and MongoDB's writes now wait for a majority by default in most setups.
+::::
+
+**Reading the nearest copy** is the everyday L choice. A read served in the user's own region skips the round trip to the leader, but if copies go out in the background, that copy can be behind, so the read can be stale. A copy is stale only between a write and its arrival, so a key written often lags often and a quiet key reads fresh. Eventual consistency promises convergence, not wrong answers.
 
 ::: fold Where the waiting sits | all, majority, reads, regions
 The 41 ms comes from one design: wait for every follower, then read from any one. Move the waiting and the bill changes.

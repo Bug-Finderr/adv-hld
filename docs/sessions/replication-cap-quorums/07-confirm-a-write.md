@@ -35,6 +35,8 @@ When the lecturer reached the strictest option, he corrected himself mid-sentenc
 
 Databases name the two ends of this range: answering without waiting for any follower is **asynchronous replication**, and waiting for followers first is **synchronous replication**. Waiting for just one is often called semi-synchronous.
 
+Other texts use other names. Master and slave are leader and follower. Write-all is leader plus all. Leader only includes followers that copy the leader's writes in batches on a timer: a longer gap widens both the stale window and how many confirmed writes a leader crash can lose. The board's "no consistency" for leader only means that loss, the durability failure explained below.
+
 :::: beat
 Follow one write through its life. Each row is a moment, and the policy named on it is the one that would say "saved" at that moment. Under every policy but the last, the copying carries on after "saved".
 

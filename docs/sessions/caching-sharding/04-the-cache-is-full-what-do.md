@@ -28,7 +28,7 @@ Which entry would you delete to make room, and how would you know it's the right
 
 ## Why a cache fills up
 
-A cache earns its place through the four savings in [Where can a copy of the data live?](/sessions/caching-sharding/01-where-copies-live). The class then turned it around: every solution brings its own problems. When the lecturer asked for caching's problems, the first answers were more benefits, and he pointed out those were solutions, not problems. The two real ones are limited space, which this unit covers, and stale data, which the [next unit](/sessions/caching-sharding/05-stale-price) takes on.
+A cache earns its place through the four savings in [Where can a copy of the data live?](/sessions/caching-sharding/01-where-copies-live). The class then turned it around: every solution brings its own problems. When the lecturer asked for caching's problems, the first answers were more benefits, and he pointed out those were solutions, not problems. The two real ones are limited space, which this unit covers, and stale data, which the next unit, [Why did the app show the old price?](/sessions/caching-sharding/05-stale-price), takes on.
 
 > A cache always has limited capacity, because RAM costs far more than disk.
 

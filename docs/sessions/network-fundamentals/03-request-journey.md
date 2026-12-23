@@ -122,14 +122,7 @@ A model is a lens, not the machine. The lecturer compared it to describing Amazo
 :::: beat
 Calling the application layer "layer 7" is a convention borrowed from OSI, not a rule of every model: RFC 1122 names its four layers without numbering them at all. The lecturer put it more firmly: whichever model you use, the application layer is layer 7, never layer 5. In practice that is how people talk, so learn the OSI numbers.
 
-You'll hear the numbers most about **load balancers**, servers that spread incoming requests over several app servers. The real difference between the two kinds is whether the choice depends on what the application said.
-
-- An **L7 load balancer** reads the request: the HTTP path, a header, a cookie. To send `/payments` to one group of servers and `/search` to another, it has to read each request's path, so it ends your connection itself (decrypting TLS for HTTPS) and passes the request on over its own connection to the server it picks.
-- An **L4 load balancer** picks a server for each connection from details such as addresses and ports, without reading the requests inside it.
-
-::: fold What an L4 balancer actually looks at | AWS NLB
-More than addresses and ports. For TCP traffic, AWS's [Network Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html) hashes the protocol, both addresses, both ports and the TCP sequence number to choose a target. It can even decrypt TLS, yet it never routes by what a request asks for. That, not encryption, is the line between L4 and L7.
-:::
+You'll hear the numbers most about **load balancers**, servers that spread incoming requests over several app servers. An **L7 load balancer** reads each request, such as its HTTP path, so it can send `/payments` and `/search` to different servers; an **L4 load balancer** picks a server for each connection from addresses and ports, without reading the requests inside. [What can a balancer see at each layer?](/sessions/failover-and-layers/06-balancer-layers) teaches both, and the routers before them.
 ::::
 
 ::: fold Why TCP/IP won | ARPANET, Cerf and Kahn, 1983
@@ -149,7 +142,7 @@ Merging, by far. Today: 3 × 270 = 810 ms. The rewrite: 3 × 255 = 765 ms, savin
 :::
 
 ::: check A load balancer sends every request whose path starts with `/admin` to a separate pool of servers. Is it L4 or L7, and what must it read that the other kind never does?
-L7: it must read each HTTP request's path. To get at it, the balancer ends the client's connection itself (decrypting TLS if the request is HTTPS), reads the request, and passes it to the chosen server over its own connection. An L4 balancer picks a server for the whole connection from details like addresses and ports, and never reads a request.
+L7: it must read each HTTP request's path, so it ends the client's connection itself, decrypting TLS if the request is HTTPS. An L4 balancer picks a server for the whole connection from addresses and ports, and never reads a request.
 :::
 
 ::: check You trace your request's route to the server, then the reply's route back, and they pass through different routers. Is something misconfigured?

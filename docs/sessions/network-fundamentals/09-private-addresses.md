@@ -62,7 +62,7 @@ Private ranges exist for two reasons RFC 1918 gives. IPv4 has about 4.3 billion 
 > A private address only has to be unique inside its own network; everything outside sees the router's public address instead.
 
 ::: fold Is a public address always one machine? | anycast
-No. Public addresses are coordinated, but not one per machine. One public address can stand for a whole hostel behind Router 1, or for many sites at once: with **anycast**, a service announces one address from many cities and routing delivers each packet to one of them ([RFC 4786](https://www.rfc-editor.org/rfc/rfc4786.html#section-2)). The lecturer said public addresses have to be unique, which is true of how they are assigned, not of how many machines answer to one.
+No. Public addresses are coordinated, but not one per machine. One public address can stand for a whole hostel behind Router 1, or for many sites at once: with **anycast**, a service announces one address from many cities and routing delivers each packet to one of them ([RFC 4786](https://www.rfc-editor.org/rfc/rfc4786.html#section-2)). The lecturer said public addresses have to be unique, which is true of how they are assigned, not of how many machines answer to one. [How can one IP address answer from a hundred cities?](/sessions/dns-load-balancing/05-anycast-routing) covers anycast in full.
 :::
 
 ## Reading an address you didn't expect

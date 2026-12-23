@@ -24,9 +24,9 @@ order: 3
 |---|---|
 | Caches | Browser, OS, home router, resolver is one common order; secure DNS can skip the OS and router. A never-seen name and an expired one are both a miss |
 | Resolver | Handed out by your network, replaceable (8.8.8.8, 1.1.1.1), and a policy point. UDP port 53, TCP for big answers |
-| The walk | Root, then TLD, then authoritative: two referrals, one answer. Phone to resolver is recursive; resolver to servers is iterative. 13 root identities, 12 operators, about 2,000 anycast instances |
+| The walk | Root, then TLD, then authoritative: two referrals, one answer. Phone to resolver is recursive; resolver to servers is iterative. 13 root identities, 12 operators, 2,058 anycast instances in December 2026 |
 | Zones | A server answers only for its zone; authority stops where a part is delegated. Glue: name-server addresses sent with a referral, a hint and never an answer |
-| Aliases | A CNAME restarts the lookup at its target, maybe in another zone. Alias and target keep their own TTLs. Cached referrals skip the root and TLD |
+| Aliases | A CNAME restarts the lookup at its target, maybe in another zone. A CNAME and its target keep their own TTLs (a Route 53 alias record takes its target's). Cached referrals skip the root and TLD |
 | Negative answers | NXDOMAIN: no such name, any type. NODATA: NOERROR, empty answer, the name exists without that type. Both carry the SOA, sometimes with NS; a referral carries NS without an SOA. Kept for min(SOA TTL, MINIMUM), capped by the resolver |
 | What a "no" covers | Cached NXDOMAIN: the name, every type. Cached NODATA: that name and type only; other records are untouched |
 

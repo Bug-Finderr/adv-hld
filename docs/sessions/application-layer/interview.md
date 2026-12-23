@@ -71,7 +71,7 @@ This session comes up in two kinds of interview question: the warm-up "what happ
 ::: details "Now scale that chat to tens of millions of connected phones."
 **Many servers each hold a slice of the open WebSockets, so you need to know which server holds each phone, and a way to pass messages between servers.**
 
-- **Holding connections.** Each classic WebSocket is a long-lived TCP connection with buffers on the server, so one server holds a large but limited number. WhatsApp reported over 2 million on one server in 2012 ([WhatsApp blog](https://blog.whatsapp.com/1-million-is-so-2011)). A load balancer, the machine that spreads new connections across healthy servers, places each phone; the connection then stays on that server until it drops.
+- **Holding connections.** Each classic WebSocket is a long-lived TCP connection with buffers on the server, so one server holds a large but limited number. WhatsApp reported over 2 million on one server in 2012 ([WhatsApp blog](https://blog.whatsapp.com/1-million-is-so-2011)). A load balancer, the machine that spreads new connections across healthy servers, places each phone; the connection then stays on that server until it drops, even through a balancer that splits ordinary HTTP requests ([How does a layer 7 balancer split one connection's requests?](/sessions/failover-and-layers/09-per-request)).
 - **Finding the recipient.** Keep a registry of which server holds each user's connection. A server writes the entry when a phone connects and keeps it fresh with heartbeats, so entries for dead connections expire.
 - **Passing the message.** The server that receives "hi" stores it, looks up Phone 2's server and forwards the message there, directly or through a publish-subscribe channel, and that server writes it to Phone 2's WebSocket. No entry means no connection: send a push.
 - **Reconnects land anywhere.** A dropped phone reconnects to whichever server the load balancer picks, updates the registry and catches up from its last message number, so no server has to remember it.
@@ -84,7 +84,8 @@ This session comes up in two kinds of interview question: the warm-up "what happ
 
 - **What DNS can do.** A DNS host such as Route 53 answers each resolver with a chosen region: the nearest with geoproximity routing, the lowest-latency AWS Region with latency routing. Health checks stop it handing out a failed region while a healthy one remains.
 - **Its limits.** It sees the resolver's location unless the resolver passes on the user's subnet (EDNS Client Subnet). Answers are cached for their TTL, so a failover reaches users only as copies expire, and some clients keep answers longer. Everyone who shares a cached answer reuses it until its TTL runs out.
-- **So each region still needs load balancers** to spread connections across its servers and drop a dead one within seconds. A short TTL such as 60 seconds trades more lookups for faster failover.
+- **So each region still needs load balancers** to spread connections across its servers and drop a dead one once its health checks fail, about a minute with AWS's defaults, without waiting on anyone's cache. A short TTL such as 60 seconds trades more lookups for faster failover.
+- **Going deeper:** [Which Route 53 routing policy fits which job?](/sessions/failover-and-layers/05-routing-policies) picks the policy, and [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) shows why a failover is never instant.
 :::
 
 ::: details Twist: "Now your users are commuters: their phones switch between Wi-Fi and mobile data and lose signal in tunnels."

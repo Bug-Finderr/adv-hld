@@ -45,7 +45,7 @@ Many systems don't use sequential IDs at all, but random UUIDs (128-bit IDs gene
 :::
 ::::
 
-**Round robin** rotates per request: the first request to server 1, the second to server 2, whoever sent them. `user_id mod N` is fixed per key: user 45 lands on S1 every time. A shard needs exactly that; round robin suits app servers, where any copy can answer. The lecturer called `mod N` round robin because the IDs cycle, and a student rightly objected that requests arrive in any order.
+**Round robin** rotates per request: the first request to server 1, the second to server 2, whoever sent them. `user_id mod N` is fixed per key: user 45 lands on S1 every time. A shard needs exactly that; round robin suits app servers, where any copy can answer. The lecturer called `mod N` round robin because the IDs cycle, and a student rightly objected that requests arrive in any order. Round robin and its rivals for app servers are in [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn)
 
 ## Why does mod N move almost everyone?
 

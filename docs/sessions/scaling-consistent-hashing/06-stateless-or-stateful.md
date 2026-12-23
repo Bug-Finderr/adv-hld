@@ -146,7 +146,7 @@ AWS's Application Load Balancer, by [default](https://docs.aws.amazon.com/elasti
 :::
 ::::
 
-For stateless app servers, taking a dead one off the list is the whole fix, as long as the others have room for its share. For a shard, the router can stop sending to it, but with no replicas, as in this example, its data is still only there. What a router should do then is the subject of [What stops one dead shard from taking down the next?](/sessions/scaling-consistent-hashing/09-virtual-nodes).
+For stateless app servers, taking a dead one off the list is the whole fix, as long as the others have room for its share. A check can still pass while real requests fail, the subject of [How can a server pass its health check and still fail searches?](/sessions/uneven-load-lab/09-ready-but-failing). For a shard, the router can stop sending to it, but with no replicas, as in this example, its data is still only there. What a router should do then is the subject of [What stops one dead shard from taking down the next?](/sessions/scaling-consistent-hashing/09-virtual-nodes).
 
 ::: check A shopping site keeps each user's cart in the memory of whichever app server they reached first. What changes, and what are the two ways out?
 The app servers now need session affinity: a user's next request must reach the server holding their cart, or the cart looks empty. One way out is to pin each user to the same server every time, often called sticky sessions, and accept that carts vanish when that server dies. The other is to move carts to a shared store, such as the database or a shared cache, so the app servers are stateless again and any of them can answer.

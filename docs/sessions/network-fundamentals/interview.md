@@ -60,9 +60,8 @@ Whenever a design sends requests over a network, say these out loud without bein
 ::: details "Where do L4 and L7 load balancers differ?"
 **Whether the choice of server depends on what the application said.**
 
-- **L7** reads the request: path, headers, cookies. To do that it ends the client's TCP connection, decrypts TLS, and sends the request on over its own connection. That is how it sends `/payments` and `/search` to different servers.
-- **L4** picks a server for each connection without reading the request inside. It is not limited to IP addresses and ports: AWS's Network Load Balancer hashes the protocol, both addresses, both ports and the TCP sequence number.
-- **The trade:** L7 can route by content and retry per request, but holds the certificates and does more work per request. L4 is cheaper, works for any protocol, and can leave TLS to the servers.
+- **L7** reads each request (path, headers, cookies), so it ends the client's connection and TLS, and can send `/payments` and `/search` to different servers. **L4** picks a server per connection and never reads a request.
+- The full answer, with what each costs and when load stays uneven, is in [What can a balancer see at each layer?](/sessions/failover-and-layers/06-balancer-layers) and [Does your API need a layer 4 or a layer 7 balancer?](/sessions/uneven-load-lab/01-layer-4-or-7).
 :::
 
 ::: details "What does your server know about where a request came from?"
