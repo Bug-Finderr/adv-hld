@@ -68,9 +68,11 @@ seg-106.ts
 
 The player reloads the media playlist of the rung it is playing. The master playlist, the list of rungs, is fetched once at the start. The lecturer kept calling the reloaded file the "master file"; it is the media playlist.
 
+To switch rungs, the player stops reloading the old rung's playlist, reloads the new one's instead and carries on from the same moment ([§6.3.4](https://datatracker.ietf.org/doc/html/rfc8216#section-6.3.4)). Many packagers number every rung's segments alike, and exercises often say so, but the RFC tells players to match by time, not by number ([§6.3.2](https://datatracker.ietf.org/doc/html/rfc8216#section-6.3.2)).
+
 > A live media playlist is a film's playlist that is never finished: the packager keeps appending segments and the player keeps reloading it.
 
-Polling is the central change from films, not the only one. The player must also choose where to start in a window that keeps moving (next section) and use sequence numbers to follow it, and the packager has rules of its own. The lecturer called polling the only change.
+Polling is the central change from films, not the only one: the player must also follow a moving window (next section) and choose where to start in it, and the packager has rules of its own. The lecturer called polling the only change.
 
 ::: fold What the packager must also get right | RFC 8216, EVENT playlists, Low-Latency HLS
 - **List a segment only once it can be downloaded.** Every segment in a playlist a client loads must be available for immediate download ([§6.2.1](https://datatracker.ietf.org/doc/html/rfc8216#section-6.2.1)).
@@ -80,6 +82,37 @@ Polling is the central change from films, not the only one. The player must also
 - **Keep enough listed.** Apple's authoring rules for its devices require at least six segments in a live playlist and recommend at least 15 minutes of content ([HLS authoring specification](https://developer.apple.com/streaming/hls-authoring-specification-for-apple-devices.html), 8.11 and 8.12).
 - **Pick the playlist type.** An `EVENT` playlist only grows and never drops the top, so a viewer can rewind to the first ball; a sliding window keeps the file from growing without limit. A `VOD` playlist never changes ([§4.3.3.5](https://datatracker.ietf.org/doc/html/rfc8216#section-4.3.3.5)).
 - **Low-Latency HLS** publishes **partial segments**: a 6 s segment also goes out as, for example, thirty 200 ms parts, so the newest picture appears long before its segment is finished. With **blocking playlist reload**, the player asks for a playlist that includes a part that doesn't exist yet, and the server holds the request until it does, so nobody polls blindly. Apple says this brings latency "into the range of standard television broadcasts" ([Enabling Low-Latency HLS](https://developer.apple.com/documentation/http-live-streaming/enabling-low-latency-http-live-streaming-hls)).
+:::
+
+## When the player falls off the window
+
+:::: beat
+A phone plays a match in 4 s segments. Its playlist lists 2,412 to 2,417, and the player has just downloaded 2,417. Then the viewer steps into a lift with no signal for 40 s.
+
+The player's place in a live stream is a number: the **media sequence number** of the next segment it needs, here 2,418 ([§6.3.5](https://datatracker.ietf.org/doc/html/rfc8216#section-6.3.5)). Each segment's number is the one before it plus one ([§3](https://datatracker.ietf.org/doc/html/rfc8216#section-3)), so a playlist with `MEDIA-SEQUENCE:2412` and six segments ends at 2,412 + 6 − 1 = 2,417. After every reload, the needed number is in one of three places:
+
+- **Inside the window:** fetch it.
+- **Past the end:** nothing new yet; reload after half a target duration if the playlist is unchanged. No download, no new throughput (download speed) measurement: the last one stands.
+- **Before the start:** everything from it up to the first listed segment has left the window.
+
+::: fig A phone in a lift, 40 s without signal
+```strip
+[before the lift] 2,412 | 2,413 | 2,414 | 2,415 | 2,416 | *2,417
+[after, sequence 2,422] !2,418 | !2,419 | !2,420 | !2,421 | 2,422 | 2,423 | … | 2,427
+> the player needs 2,418, but the window now starts at 2,422
+```
+:::
+::::
+
+Back in signal, the player reloads and finds `MEDIA-SEQUENCE:2422`. Segments 2,418 to 2,421 are no longer listed, and a player learns a segment's address only from a playlist, so they are lost to it. How many left the window is a subtraction, 2,422 − 2,418 = 4 segments, 16 s of the match the viewer never sees.
+
+Where it resumes is policy, like where it starts: the oldest listed segment keeps the most of the match but leaves the viewer a whole window behind live; one nearer the end skips more and catches up.
+
+::: fold How real players resume, and how a platform allows rewinding | hls.js, 64-bit numbers, EVENT playlists
+- **hls.js heads back toward the live edge**, the newest listed video. When playback stalls outside the window, it can seek to its live sync point, not to the oldest listed segment. That point starts three target durations from the end by default and moves about a second further back after each stall ([`liveSyncDurationCount`](https://github.com/video-dev/hls.js/blob/master/docs/API.md#livesyncdurationcount)). It also has `liveMaxLatencyDurationCount`, a limit on how far behind the end it may play before it jumps forward; the default is no limit.
+- **The numbers.** The server raises `MEDIA-SEQUENCE` by one for each segment it removes, and it must never decrease or wrap ([§6.2.2](https://datatracker.ietf.org/doc/html/rfc8216#section-6.2.2)). The value is a decimal integer from 0 to 2<sup>64</sup> − 1 ([§4.2](https://datatracker.ietf.org/doc/html/rfc8216#section-4.2)). So code needs 64-bit integers, unsigned for the full range; a signed 32-bit integer stops near 2.1 billion. The JioHotstar channel later in this unit already had segment files numbered past 532,000.
+- **Removed is not deleted.** The server keeps a removed segment fetchable for a while, for players still holding an older copy of the list ([§6.2.2](https://datatracker.ietf.org/doc/html/rfc8216#section-6.2.2)). A player that never saw it listed doesn't know its address.
+- **Keeping the past fetchable.** A viewer can only go back as far as the window reaches. To let viewers rewind to the first ball, a platform keeps a long window or an `EVENT` playlist, which never drops the top (the fold above).
 :::
 
 ## From the first ball to the first picture
@@ -151,7 +184,7 @@ The file is named `master-ap-1080-4.m3u8`. Is it the master playlist?
 :::
 ::::
 
-No. Read the contents, not the name. A master playlist lists rungs: `#EXT-X-STREAM-INF` lines, each followed by the address of another playlist. This file lists `#EXTINF` durations, each followed by a segment's address. That makes it a media playlist (the 1080p rung's, going by its name), which is why it is polled. A file name is whatever the people who built the system chose.
+No. Read the contents, not the name. A master playlist lists rungs: `#EXT-X-STREAM-INF` lines, each followed by the address of another playlist. This file lists `#EXTINF` durations, each followed by a segment's address. That makes it a media playlist (the 1080p rung's, going by its name), which is why it is polled.
 
 What else the evidence shows, and what it doesn't:
 
@@ -188,8 +221,10 @@ Right-click the request table's header and add the **Protocol** column ([Chrome 
 <Board src="/boards/L07/protocol-column.jpg" at="3:05:00" caption="Status 200 and Protocol h2 on every playlist (about 1.5 kB) and segment (about 1.4 to 1.7 MB) row; the events request uses http/1.1." />
 :::
 
-::: check A live playlist has `#EXT-X-TARGETDURATION:4`. The player reloads it and finds nothing new. When should it ask again, and why not right away?
-After half a target duration, 2 s (RFC 8216 §6.3.4). The next segment is at most a few seconds away, so asking at once mostly returns the same file. Every viewer repeats this request, so millions of players asking in a tight loop would multiply load on the CDN for nothing.
+::: check Every segment lasts 4 s, the target duration is 4 s, and the player needs segment 870 next. Its next three reloads list 864 to 869 (unchanged), 865 to 870, then, after a tunnel, 881 to 886. What does it do after each?
+- **864 to 869:** 870 isn't listed yet and the playlist hasn't changed. It fetches nothing and asks again after half a target duration, 2 s (RFC 8216 §6.3.4), not at once: asking at once mostly returns the same file, and millions of players in a tight loop would load the CDN for nothing. With no download, its last throughput measurement still stands.
+- **865 to 870:** it fetches 870 and now needs 871.
+- **881 to 886:** 871 to 880 have left the window. 881 − 871 = 10 segments, 40 s of the match this viewer never sees. It resumes at a listed segment, 881 or one nearer the end, by its own policy; resuming nearer the end skips more.
 :::
 
 ::: check To cut the delay, a platform moves from 6 s to 2 s segments. What improves, and what gets worse?

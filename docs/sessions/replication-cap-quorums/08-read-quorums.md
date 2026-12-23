@@ -26,6 +26,8 @@ What does the read on replica 3 return? How many replicas would a read have to a
 - **W:** how many confirmations the coordinator waits for before reporting the write as done.
 - **R:** how many replies a read waits for before it answers.
 
+**N is per shard.** When a database is split into **shards**, slices of the data on different machines, every shard has its own group of N copies, so N says how many copies of one row exist, not how many servers the database has. When each server holds one shard's copy, the servers needed are shards times N: 12 shards, each a leader with 4 followers, is N = 5 and 60 servers. Many systems instead put copies of several shards on each server, and then capacity sets the server count; a problem that doesn't say so assumes one copy per server. Watch the wording: "a leader and 4 replicas" uses replica for followers only, and N still counts the leader.
+
 W counts acknowledgements, not deliveries. The write still goes to all N. In the lecturer's words, waiting for four "doesn't mean that other servers are not going to get that update"; they get it in the background.
 
 The coordinator from [What survives if the whole server is destroyed?](/sessions/replication-cap-quorums/04-destroyed-server) is what does the counting: the lecturer said it runs each read or write on one or several servers, depending on how you configure it. In his model a read goes to all N and the first R replies count. That is one way to do it, not part of the definition; a system can ask just R replicas.

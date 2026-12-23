@@ -132,12 +132,12 @@ A ring with one position per machine already has this property: S4 at 50 took ke
 ## Which approach fits which servers?
 
 :::: beat
-The lecturer's closing point: no approach is bad in itself, only a better or worse fit. Round robin and the lookup map are simpler than the ring, need no binary search, and don't leave arcs uneven.
+The lecturer's closing point: no approach is bad in itself, only a better or worse fit. Round robin and the lookup map are simpler than the ring, need no binary search, and don't leave arcs uneven. For app servers, [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn) weighs round robin against rules that count unfinished requests.
 
 ::: fig Which routing fits
 | Servers | Route with | Why |
 |---|---|---|
-| Stateless app servers | Round robin, or least connections | Any copy can answer |
+| Stateless app servers | Round robin, or least requests | Any copy can answer |
 | Shards behind one router | A lookup map | Simple; only one copy of the map |
 | Shards behind many routers | A hash ring with virtual nodes | Routers share a short list; growth moves a slice |
 :::

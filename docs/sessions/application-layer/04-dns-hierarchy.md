@@ -44,7 +44,7 @@ The board shows the resolver talking to each server itself. The root never forwa
 :::
 ::::
 
-The real `amazon.com`, checked in December 2026: the `.com` servers referred the resolver to four servers, `ns-264.awsdns-33.com`, `ns-521.awsdns-01.net`, `ns-1447.awsdns-52.org` and `ns-1707.awsdns-21.co.uk`. They belong to Amazon Route 53, a DNS hosting service, the kind [What do you control when you buy a domain?](./05-buying-a-domain) sets up.
+The real `amazon.com`, checked in December 2026: the `.com` servers referred the resolver to four servers, `ns-264.awsdns-33.com`, `ns-521.awsdns-01.net`, `ns-1447.awsdns-52.org` and `ns-1707.awsdns-21.co.uk`. They belong to Amazon Route 53, a DNS hosting service, the kind [What do you control when you buy a domain?](./05-buying-a-domain) sets up; [Why does Route 53 give every zone four name servers?](/sessions/dns-load-balancing/04-four-name-servers) explains the four.
 
 ## Thirteen roots, two thousand servers
 
@@ -54,7 +54,7 @@ There are 13 root server *identities*, `a.root-servers.net` to `m.root-servers.n
 The lecturer listed operators including ICANN, Verisign, NASA, the University of Southern California, the University of Maryland, the Internet Systems Consortium and two US military bodies. The transcript's "Cognizant" is Cogent, which runs one of them. Verisign runs two identities, which is why 13 need only 12 organisations. Netnod, RIPE NCC and the WIDE Project complete the twelve.
 :::
 
-Each identity's addresses (one IPv4, one IPv6) are announced from many places at once, which is called **anycast**. Internet routing delivers your packet to one of those places, usually a nearby one, where nearby means closest as the internet's routing sees it, not always closest on a map ([ICANN](https://www.icann.org/en/icann-acronyms-and-terms/root-server-instance-en)). In December 2026 the 13 identities had 2,058 instances between them ([root-servers.org](https://root-servers.org/)).
+Each identity's addresses (one IPv4, one IPv6) are announced from many places at once, which is called **anycast**. Internet routing delivers your packet to one of those places, usually a nearby one, where nearby means closest as the internet's routing sees it, not always closest on a map ([ICANN](https://www.icann.org/en/icann-acronyms-and-terms/root-server-instance-en)). In December 2026 the 13 identities had 2,058 instances between them ([root-servers.org](https://root-servers.org/)). [How can one IP address answer from a hundred cities?](/sessions/dns-load-balancing/05-anycast-routing) covers anycast in full.
 
 A student asked how they maintain consensus. They don't vote. IANA checks and approves every change to the **root zone**, the file that lists every TLD and its servers. Verisign, as root zone maintainer, builds and signs that file and sends it to all twelve operators ([Verisign](https://www.verisign.com/what-we-do/root-zone-maintainer/)). Each operator serves the same file from every instance.
 
@@ -117,7 +117,7 @@ Amazon's referral from `.com`, checked in December 2026:
 
 A **CNAME** record says "this name is an alias; ask about that one instead". On getting one, the resolver starts again with the target name ([RFC 1034 §3.6.2](https://www.rfc-editor.org/rfc/rfc1034.html#section-3.6.2)). If the same server holds the target, it usually sends both in one reply. If the target sits in another zone, the resolver needs that zone's answer: from its cache if it has one, otherwise by finding that zone's servers and asking them, another lookup. Many sites alias into a content delivery network's domain. When checked, `www.irctc.co.in` pointed into Akamai's `edgekey.net`, so a resolver with nothing cached goes on to the `.net` servers. (A CDN, from [When is a CDN worth paying for?](/sessions/caching-sharding/02-cdn-worth-it), is a network of servers near users.)
 
-The alias and its target are separate records, each cached for its own TTL. When checked, `www.amazon.com`'s alias had a TTL of 1,800 seconds, and the name it points to had 60. Amazon can change where that name leads every minute without touching the alias.
+A CNAME and its target are separate records, each cached for its own TTL. When checked, `www.amazon.com`'s CNAME had a TTL of 1,800 seconds, and the name it points to had 60. Amazon can change where that name leads every minute without touching the CNAME. (Route 53's alias records are a different thing despite the name: they answer with the target's own addresses and TTL, as [How do you point a name at a balancer whose IPs keep changing?](/sessions/dns-load-balancing/06-alias-records) shows.)
 
 :::: beat
 Resolvers cache referrals too, and that is the big shortcut. The root's referral to `.com` has a TTL of 172,800 seconds, two days ([root zone](https://www.internic.net/domain/root.zone)), so after one `.com` lookup the resolver can go straight to the `.com` servers for up to two days. Once it knows `amazon.com`'s servers, it asks them directly. Whatever name it is resolving, alias target or not, it starts from the closest zone whose servers it has cached ([RFC 1034 §5.3.3](https://www.rfc-editor.org/rfc/rfc1034.html#section-5.3.3)).

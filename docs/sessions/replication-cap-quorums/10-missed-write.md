@@ -40,8 +40,8 @@ Each server keeps a **log**: the numbered list of changes it has received, in or
 
 A vote request carries the index and term of the candidate's last entry. The voter compares them with its own last entry and **refuses if its own log is more up to date**. Raft defines "more up to date" exactly:
 
-1. The log whose last entry has the later term wins.
-2. If the last terms are equal, the longer log wins.
+1. The log whose last entry has the later term wins, even if it is shorter.
+2. If the last terms are equal, the longer log wins: the one whose last entry has the higher index.
 
 A tie is up to date enough, so a voter that hasn't already voted in this term says yes.
 

@@ -17,7 +17,7 @@ Why would both answers be wrong? Name one e-commerce feature that can safely sho
 :::
 ::::
 
-The choice itself comes from [Why can't replicas be fresh, fast and always answering?](/sessions/replication-cap-quorums/05-fresh-fast-available). In this session's model a **leader** takes every write and **followers** copy it and serve reads, so a follower can return a **stale** value, one a newer write has already replaced. During a partition you pick **C**, refuse on the cut-off side, or **A**, answer from it. With no partition you still pick **L**, confirm writes fast, or **C**, make them wait until the copies have them.
+The choice itself comes from [Why can't replicas be fresh, fast and always answering?](/sessions/replication-cap-quorums/05-fresh-fast-available). In this session's model a **leader** takes every write and **followers** copy it and serve reads, so a follower can return a **stale** value, one a newer write has already replaced. During a partition you pick **C**, refuse on the cut-off side, or **A**, answer from it, called CP and AP. With no partition you still pick **L**, confirm writes fast, or **C**, make them wait until the copies have them.
 
 ## First ask: is the stale value a problem?
 
@@ -140,20 +140,46 @@ During Tatkal, IRCTC's quota that opens the day before the train leaves its star
 
 The lecturer put it as the seat being allocated "in all the replicas". Which bookings conflict (same train run, same seat, overlapping stretches of the route) is worked out in [Why would IRCTC sell the same seat twice?](/sessions/replication-cap-quorums/03-double-booked-seat)
 
-## Three ways a number goes stale
+## When both sides keep taking writes
 
 :::: beat
-Stale answers in this session come from three different places. Name which one you are facing before choosing a fix.
+So far the cut-off side only had to decide about reads. Writes are where a partition does lasting damage. Take one train's seats, kept as five copies: the leader and two followers in Hyderabad, two followers in Pune. The link between the cities breaks, and Pune's users can still reach Pune.
 
-::: fig Three situations
+::: fig One train's seats, the link between the cities cut
+| | Hyderabad: leader, Followers 1 and 2 | Pune: Followers 3 and 4 |
+|---|---|---|
+| Copies | 3 of 5, a majority | 2 of 5 |
+| Booking a seat | Goes on, if the leader waits for a majority | C: refuse or wait. A: take it locally |
+| Reads that must be fresh | Served | C: refused |
+| Reads that may lag | Served | A: answered from Pune's copy |
+:::
+
+Which side can still confirm writes depends on where the leader sits and what it waits for. Hyderabad holds the leader and a majority, so if the leader waits for a majority, Hyderabad keeps booking; if it waited for every copy, nobody could book. Pune can't book either way: in leader-follower a follower never accepts a write, so for writes Pune has chosen C whether anyone planned it or not.
+::::
+
+Choosing A for writes needs servers that all accept them: a leader in each city, called **multi-leader**, or a store with no leader that writes to whichever replicas it can reach. Then both sides keep booking, and neither knows what the other accepted. Nothing looks wrong until the link heals and the copies compare notes. Unrelated writes combine cleanly. A **conflict** is a record changed differently on each side, or two writes that break one rule together, such as two bookings for the same berth. There are three ways to make the copies agree.
+
+1. **Merge,** when the changes combine. A counter that records each side's increments separately can add them up, and items added to a set can all be kept. Amazon's Dynamo ran shopping carts this way: "Add to Cart" is never rejected, divergent versions of a cart are merged later, and the paper admits the price, "deleted items can resurface" ([Dynamo paper](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), section 4.4).
+2. **Last write wins.** Keep the version with the later timestamp. The other write vanishes without an error, and drifting clocks can even pick the older one ([How many replicas must a read ask to see the latest write?](/sessions/replication-cap-quorums/08-read-quorums)).
+3. **Hand it to the business.** Flag both, keep one, and make the other right outside the database: cancel the booking, refund it and apologise.
+
+Which one fits depends on the data. Carts, counters and lists merge. A seat can't: two passengers holding one berth has no merged answer, only a refund. Data like that needs C for writes: the side without the majority refuses or waits, and its users see an error instead of a booking that may be undone later.
+
+## Four ways an answer goes wrong
+
+:::: beat
+Wrong answers in this session come from four different places. Name which one you are facing before choosing a fix.
+
+::: fig Four situations
 | Situation | Example | The design question |
 |---|---|---|
 | Healthy network, copying still in progress | The leader has 20, a follower still 10 | How much latency will you pay for freshness? |
 | Network partition | A cut-off follower still has 10 | Should it answer or refuse? |
+| Partition, both sides taking writes | Each city booked the same berth | Can these writes merge, or must one side refuse? |
 | The world changes while you look | 153 seats at search, none at payment | Did looking reserve anything? |
 :::
 
-Only the first two are about replicas. The third happens even with a single database: a perfectly fresh read describes the moment it was taken, and only the step that commits the booking can decide.
+Only the first three are about replicas. The fourth happens even with a single database: a perfectly fresh read describes the moment it was taken, and only the step that commits the booking can decide.
 ::::
 
 ::: check An e-commerce product page shows the price, the stock left and the reviews, and its Buy button reserves stock. During a partition, which of these get A and which get C?

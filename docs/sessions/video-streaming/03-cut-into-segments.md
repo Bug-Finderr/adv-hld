@@ -90,7 +90,7 @@ Equal durations are not the requirement either. What must match is where the bou
 ## Adaptive bitrate in numbers
 
 :::: beat
-Choosing each segment's rung from the measured connection is **adaptive bitrate streaming (ABR)**. Follow one player through five downloads. Segments are 6 seconds, and the rungs are 6, 3 and 1.5 Mbps. The player is mid-film on the 6 Mbps rung with 12 seconds buffered. Its rule: use the throughput measured on the last download (its size ÷ download time), and pick the highest rung at or below 80% of it, dropping as far as needed but climbing one rung at a time.
+Choosing each segment's rung from the measured connection is **adaptive bitrate streaming (ABR)**. Follow one player through five downloads. Segments are 6 seconds, and the rungs are 6, 3 and 1.5 Mbps. The player is mid-film on the 6 Mbps rung with 12 seconds buffered. Its rule: use the throughput measured on the last download (its size ÷ download time), and pick the highest rung at or below 75% of it, dropping as far as needed but climbing one rung at a time.
 
 While a segment downloads, playback drains the buffer; when it arrives, the buffer gains 6 seconds. So buffer after = (buffer before − download time) + 6 s. If the download outlasts the buffer, the bracket counts as 0 and the difference is a stall.
 
@@ -108,6 +108,14 @@ While a segment downloads, playback drains the buffer; when it arrives, the buff
 - **Download 3 drops two rungs on the same screen.** Quality fell because the connection did; the TV's resolution never changed.
 - **Download 5 climbs only one rung.** One good measurement is weak evidence. Jumping straight to 6 Mbps would be fine at 10 Mbps, and would repeat download 2's stall if the connection fell again. Real players also weigh how full the buffer is and smooth their measurements over several downloads.
 - **With 2-minute blocks instead of 6-second segments,** download 2 would be a 90 MB block at 6 Mbps. At 2 Mbps it takes 6 minutes to arrive. Under this rule the player can't drop a rung until it does; a real player can abandon the download midway, but then throws away what already arrived.
+
+The rule has edges every player must settle:
+
+- **The first segment has no measurement.** Players start on a low or configured rung, or from a default guess, such as [hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md#abrewmadefaultestimate)'s default of 500 kbps.
+- **A sample needs a download.** In this unit's rule, and in most exercises, only a completed download counts. A live player that fetches its playlist again and finds nothing new to fetch measures nothing, so the last sample stands.
+- **"At or below" includes a tie.** At 8 Mbps, 75% is exactly 6, so the 6 Mbps rung qualifies.
+- **If no rung fits, the lowest still plays.** At 1.6 Mbps, 75% is 1.2, under every rung; there is nothing below 1.5 Mbps to drop to.
+- **Players differ.** By default, hls.js stays or drops to rungs within 95% of its smoothed estimate but climbs only to rungs within 70% of it; both factors are settings. A problem states its own rule: follow it exactly.
 ::::
 
 :::: beat
@@ -143,7 +151,7 @@ A slow, unstable connection may want more seconds buffered, at a lower rung, bec
 :::
 
 ::: check Mid-film, with 12 s buffered and 6 s segments, throughput falls to 3 Mbps and stays there. What happens on the 6, 3 and 1.5 Mbps rungs?
-A 6 Mbps segment is 36 Mb and takes 12 s. The first download leaves 12 − 12 + 6 = 6 s; the second outlasts that by 6 s, so the screen freezes for 6 s, and so does every one after. At 3 Mbps a segment takes exactly 6 s: the buffer holds still with no margin for any dip. At 1.5 Mbps it takes 3 s and the buffer grows. The 80% rule picks 1.5 Mbps (80% of 3 is 2.4).
+A 6 Mbps segment is 36 Mb and takes 12 s. The first download leaves 12 − 12 + 6 = 6 s; the second outlasts that by 6 s, so the screen freezes for 6 s, and so does every one after. At 3 Mbps a segment takes exactly 6 s: the buffer holds still with no margin for any dip. At 1.5 Mbps it takes 3 s and the buffer grows. The 75% rule picks 1.5 Mbps (75% of 3 is 2.25).
 :::
 
 ::: check Early in the class, the lecturer proposed a heartbeat so the server could pick each viewer's quality mid-film. Why does the player decide instead, and what are heartbeats still good for?

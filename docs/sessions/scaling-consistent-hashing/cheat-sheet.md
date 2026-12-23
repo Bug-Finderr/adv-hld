@@ -62,4 +62,4 @@ order: 3
 | How many | The lecturer: 16 to 32. Cassandra ships 16 and its guide compares 1, 4, 8 and 16, warning that more costs availability. NGINX: 160 points per server. Bigger machines can take more |
 | Positions, data, work | Owning more of the ring, storing more rows and doing more work are three different things. One hot key overloads its shard however the ring is cut |
 | Headroom | Virtual nodes move load; they add no capacity. Losing one of N machines at load L leaves N - 1 at L × N/(N - 1): four at 80% become three at about 107% |
-| Which approach | Stateless app servers: round robin or least connections. Shards behind one router: a lookup map works. Shards behind many routers: a ring with virtual nodes. Key ranges (MongoDB) and fixed hash slots (Redis Cluster's 16,384) are other ways to shard |
+| Which approach | Stateless app servers: round robin or least requests. Shards behind one router: a lookup map works. Shards behind many routers: a ring with virtual nodes. Key ranges (MongoDB) and fixed hash slots (Redis Cluster's 16,384) are other ways to shard |

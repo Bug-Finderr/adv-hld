@@ -26,7 +26,7 @@ Which of those steps does the creator actually need to wait for?
 
 ## Two services for two kinds of traffic
 
-The class split the platform in two. Creators reach an **upload service**, which the lecturer called the ingestion service. Viewers reach the app servers, which the class called the streaming or consumption service. They scale apart. On YouTube, TikTok or Instagram every user may upload, so the upload service needs its own load balancer and many servers, but its work is writes. Playback is millions of reads. Load balancers and stateless servers are covered in [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/).
+The class split the platform in two. Creators reach an **upload service**, which the lecturer called the ingestion service. Viewers reach the app servers, which the class called the streaming or consumption service. They scale apart. On YouTube, TikTok or Instagram every user may upload, so the upload service needs its own load balancer and many servers, but its work is writes. Playback is millions of reads. Stateless servers are covered in [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/), and load balancers in full in the three sessions that start with [DNS as a load balancer](/sessions/dns-load-balancing/).
 
 The upload service has a narrow job. It checks who you are, whether you may upload, and whether the title, description and other metadata are valid. Some policy checks run later in the background, which is why a platform can reject a video 5 or 30 minutes after accepting it. Then it stores two things:
 

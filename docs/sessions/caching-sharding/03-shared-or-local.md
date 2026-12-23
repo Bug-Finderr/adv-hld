@@ -143,7 +143,7 @@ Caches like Redis and Memcached usually keep their data in RAM, and machines wit
 The lecturer's quiz: are local caches on three app servers single-server or distributed? His answer was "inherently distributed": nobody designed a split, yet the cached data ends up spread across servers by however the load balancer spreads requests. More precisely, you get independent copies, and routing decides how much they overlap.
 
 - **Route by key** (hash the key, as in consistent hashing): each key's requests reach one server, so each server caches its own slice. Close to a real split.
-- **Round robin**: requests rotate across servers and the key plays no part, so over mixed traffic a popular key's requests reach most or all of them, and each caches its own copy of the same hot keys. Less a split than duplication.
+- **Round robin**: requests rotate across servers and the key plays no part, so over mixed traffic a popular key's requests reach most or all of them, and each caches its own copy of the same hot keys. Less a split than duplication. (Round robin itself is in [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn).)
 
 :::: beat
 Trace it with round robin, three servers and six requests for the scorecard, one after another. Local caches pay one warm-up miss per server and store the scorecard three times; the shared cache pays one miss in total.

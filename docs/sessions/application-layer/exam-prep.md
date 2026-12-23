@@ -60,7 +60,7 @@ The assignment is a set of multiple-correct questions: each describes a situatio
 - **Referral or "no"?** Both can arrive as NOERROR with an empty answer section. An SOA record in the authority section marks a real "no", even when NS records come with it; NS records without an SOA mean "ask these servers".
 - **Glue is a hint for reaching name servers,** never an authoritative answer.
 - **A cached NXDOMAIN covers the name; a cached NODATA covers the name and one type.** Both are kept for the smaller of the SOA record's TTL and its MINIMUM field, and a resolver may cap that further.
-- **An alias and its target are separate records,** with separate TTLs, possibly in different zones.
+- **A CNAME and its target are separate records,** with separate TTLs, possibly in different zones.
 
 ### Where an HTTP/1.1 body ends
 

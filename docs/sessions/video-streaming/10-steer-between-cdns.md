@@ -113,7 +113,7 @@ p2 -> c1: next pathway, on its own
 ::::
 
 :::: beat
-**DNS.** The segment addresses never change; the DNS answer for their host name points different resolvers (the DNS servers phones ask) at different CDNs by weight, as in [Application layer protocols](/sessions/application-layer/). Resolvers keep each answer until it expires, players keep using connections they already have open, and a resolver's location is not always the viewer's.
+**DNS.** The segment addresses never change; the DNS answer for their host name points different resolvers (the DNS servers phones ask) at different CDNs by weight, as in [Why doesn't a 90/10 weight split requests 90/10?](/sessions/failover-and-layers/04-weighted-split). Resolvers keep each answer until it expires, players keep using connections they already have open, and a resolver's location is not always the viewer's.
 
 ::: fig Three ways to move a player
 | Way | Who chooses | Takes effect | Moves |

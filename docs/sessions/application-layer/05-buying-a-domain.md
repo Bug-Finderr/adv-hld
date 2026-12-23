@@ -79,9 +79,9 @@ In the class's first drawing, the registrar is also the DNS host. GoDaddy create
 ## Moving your records to Route 53
 
 :::: beat
-The second drawing keeps the three parties apart: GoDaddy as registrar, Verisign as registry, Amazon Route 53 as DNS host. These are [AWS's steps](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/migrate-dns-domain-inactive.html) for a new name with no traffic yet.
+The second drawing keeps the three parties apart: GoDaddy as registrar, Verisign as registry, Amazon Route 53 as DNS host. These are [AWS's steps](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/migrate-dns-domain-inactive.html) for a new name with no traffic yet; [Why keep GoDaddy and move only your DNS to Route 53?](/sessions/dns-load-balancing/07-move-only-dns) gives the reasons to keep the registrar and what changes for a live site.
 
-1. In Route 53, create a **hosted zone** for `example.com`. Route 53 assigns it four name servers.
+1. In Route 53, create a **hosted zone** for `example.com`. Route 53 assigns it four name servers, for reasons [Why does Route 53 give every zone four name servers?](/sessions/dns-load-balancing/04-four-name-servers) explains.
 2. Add your records there. Several names can share one address: on the board, `example.com` and `shop.example.com` point at the same IP. (The board also lists `ex.com` there. A separate domain needs its own hosted zone, though it can point at the same IP.)
 3. At GoDaddy, replace the name servers with Route 53's four.
 4. GoDaddy sends the change to Verisign, and the `.com` servers start referring resolvers to Route 53.
@@ -121,7 +121,7 @@ These are the records you set in the zone:
 | NS | The zone's name servers | Route 53's four |
 | SOA | The zone's settings, including how long to cache a "no" | One per zone |
 
-A CNAME can't sit on the bare `example.com`, because that name must hold the zone's NS and SOA records and a CNAME can't share a name with other records. Route 53's alias records and Cloudflare's CNAME flattening work around this.
+A CNAME can't sit on the bare `example.com`, because that name must hold the zone's NS and SOA records and a CNAME can't share a name with other records. Route 53's alias records and Cloudflare's CNAME flattening work around this; [How do you point a name at a balancer whose IPs keep changing?](/sessions/dns-load-balancing/06-alias-records) shows aliases at work.
 ::::
 
 ## DNS as the first traffic split
@@ -136,6 +136,8 @@ Route 53 calls these **routing policies** ([AWS](https://docs.aws.amazon.com/Rou
 - **Latency** routing uses measured latency to AWS Regions, so it can only tell sites apart by the AWS Region each one is tagged with.
 - **Health checks** work with any of these: Route 53 stops handing out an address whose check fails, as long as a healthy one remains ([AWS](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-types.html)). The **failover** policy adds a standby site that answers only while the main one is down.
 
+[Which Route 53 routing policy fits which job?](/sessions/failover-and-layers/05-routing-policies) compares every policy, weighted included.
+
 ::: fig Geoproximity with three sites
 | Lookup from | Answer |
 |---|---|
@@ -149,9 +151,9 @@ Route 53 calls these **routing policies** ([AWS](https://docs.aws.amazon.com/Rou
 
 Three limits. First, Route 53 sees the **resolver's** address, not the user's. A resolver can pass on a shortened form of the user's address, the **EDNS Client Subnet** option ([RFC 7871](https://www.rfc-editor.org/rfc/rfc7871.html)); Route 53 [uses it when present](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/routing-policy-edns0.html). Google Public DNS [sends it](https://developers.google.com/speed/public-dns/docs/ecs) to servers that support it; Cloudflare's 1.1.1.1 [deliberately doesn't](https://developers.cloudflare.com/1.1.1.1/faq/), for privacy.
 
-Second, answers are cached for their TTL (time to live, the seconds a copy may be kept). When Mumbai fails, users who already hold its address keep trying it until their copy expires. A short TTL such as 60 seconds moves people faster, at the cost of more lookups.
+Second, answers are cached for their TTL (time to live, the seconds a copy may be kept). When Mumbai fails, users who already hold its address keep trying it until their copy expires. A short TTL such as 60 seconds moves people faster, at the cost of more lookups. [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) counts every clock a failover waits on.
 
-Third, DNS can't balance individual connections. Everyone who shares a cached answer reuses it until the TTL runs out, so DNS can't follow each server's load or react within seconds. A site with several servers usually puts its own load balancer in front of them, to spread connections across them and stop sending to a dead one within seconds. The lecturer said of DNS routing, "You don't even need a load balancer here"; that holds for choosing the site, not for the servers inside it.
+Third, DNS can't balance individual connections. Everyone who shares a cached answer reuses it until the TTL runs out, so DNS can't follow each server's load, and how fast it reacts depends on caches you don't control. A site with several servers usually puts its own load balancer in front of them, to spread connections across them and stop sending to a dead one as soon as its health checks fail, about a minute with AWS's default settings. The lecturer said of DNS routing, "You don't even need a load balancer here"; that holds for choosing the site, not for the servers inside it.
 
 ::: fold Owning a TLD, brand disputes and reading the rules | ICANN, UDRP, INDRP, RFCs
 **Creating a TLD.** A student asked whether anyone can create one. Not by buying a name: an organisation applies to ICANN, in one of its application rounds, to become the registry for a new TLD. ICANN's 2026 round closed on 12 August 2026 with more than 1,600 applications ([ICANN](https://www.icann.org/en/announcements/details/icann-2026-round-closes-with-more-than-1600-new-gtld-applications-13-08-2026-en)), and the evaluation fee alone was USD 227,000 per application ([ICANN](https://newgtldprogram.icann.org/en/application-rounds/round2/2026-round-general/faqs/how-much-will-it-cost-to-apply-for-a-new-gtld)). A successful applicant takes on the registry's duties but can hire an approved back-end provider to run the technical side ([Applicant Guidebook](https://newgtldprogram.icann.org/sites/default/files/documents/new-gtld-program-2026-round-applicant-guidebook-current-en.pdf)).
@@ -166,7 +168,7 @@ Users see whatever GoDaddy's servers hold, because the `.com` servers still refe
 :::
 
 ::: check Your Mumbai site dies at 14:00. Route 53's health checks mark it unhealthy at 14:01, and the record's TTL is 300 seconds. When have users moved to another site?
-New lookups get Delhi or Bengaluru from 14:01. A resolver that fetched Mumbai's address just before then keeps serving it until about 14:06, so users behind resolvers that respect the TTL have moved by then. Some apps and devices hold answers longer than the TTL, so expect a tail. A lower TTL shortens the wait at the cost of more lookups.
+New lookups get Delhi or Bengaluru from 14:01. A resolver that fetched Mumbai's address just before then keeps serving it until about 14:06, so by then every resolver that respects the TTL hands out Delhi or Bengaluru. Some apps and devices hold answers longer than the TTL, and an app with a connection already open to Mumbai keeps trying it until that connection closes, so expect a tail. A lower TTL shortens the wait at the cost of more lookups.
 :::
 
 ::: check A friend runs a DNS lookup on a name you want, gets "Non-existent domain", and says it's free. Why might the registrar still refuse it?

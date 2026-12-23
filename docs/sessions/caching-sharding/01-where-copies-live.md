@@ -98,7 +98,7 @@ ok lb: app never sees it
 :::
 
 ::: fold Which balancers can cache, and a trap | layer 7, NGINX
-A balancer that reads HTTP (layer 7) is already a reverse proxy, and caching means it sometimes answers from a copy. A layer 4 balancer forwards connections without reading the HTTP inside, so it can't cache responses.
+A balancer that reads HTTP (layer 7) is already a reverse proxy, and caching means it sometimes answers from a copy. A layer 4 balancer forwards connections without reading the HTTP inside, so it can't cache responses. [What can a balancer see at each layer?](/sessions/failover-and-layers/06-balancer-layers) compares the two.
 
 One warning: by default NGINX's [`proxy_cache`](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache) won't store a response that sets a cookie, but its cache key ignores the cookies a request carries, so a personal page can still reach the next user. Keeping personal responses out of a shared cache is your job.
 :::

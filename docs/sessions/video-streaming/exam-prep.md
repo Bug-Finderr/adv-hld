@@ -7,18 +7,14 @@ order: 2
 
 ## What the assignment tests
 
-This class posted no assignment; the lecturer said he would try to add coding questions. Earlier assignments came in two forms, multiple-correct questions and small programs that simulate one mechanism, so practise this session's ideas in both:
+The class posted two coding problems. The first plays one viewer's side of a live HLS stream: at each playlist reload, the player decides what to fetch from the CDN and at which rung. It draws on four units:
 
-- **Throughput and bandwidth:** viewers per server, bits against bytes, and measuring a download: [Why is video harder to serve than JSON?](/sessions/video-streaming/01-why-video-is-hard)
-- **Storage for a ladder of rungs:** the halving bound and the sum of bitrates: [Why store every film in several qualities?](/sessions/video-streaming/02-quality-ladder)
-- **Adaptive bitrate:** choosing each segment's rung from measured throughput, and tracking the buffer and stalls download by download: [Why cut every film into short pieces?](/sessions/video-streaming/03-cut-into-segments)
-- **Where data lives:** which store holds what, and which step is slow: [Where should a streaming platform store its data?](/sessions/video-streaming/04-where-video-lives)
-- **Reading playlists:** master or media from the tags, target duration rounding, finding the segment for a playback time: [How does the player know which piece to fetch next?](/sessions/video-streaming/05-hls-playlists)
-- **Reading a trace:** what a recording of a player's requests proves and what it doesn't: [What does your browser download when you press Play?](/sessions/video-streaming/06-inspect-a-stream)
-- **The upload pipeline:** what the creator waits for, what a queue message carries, the write order: [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline)
-- **Live playlists:** reload timing, the start rule, sequence numbers, a transcoder keeping pace: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming)
-- **Estimates and caching:** bandwidth, requests per second, cache lifetimes and fetches reaching the origin: [How much traffic does one IPL match generate?](/sessions/video-streaming/09-ipl-traffic)
-- **Steering between CDNs:** one step of a moving average, and how a player actually moves: [What does Hotstar do when a CDN or a server struggles?](/sessions/video-streaming/10-steer-between-cdns)
+- The ladder: rungs are bitrates listed from low to high, and each rung has its own media playlist: [Why store every film in several qualities?](/sessions/video-streaming/02-quality-ladder) and [How does the player know which piece to fetch next?](/sessions/video-streaming/05-hls-playlists)
+- Choosing a rung from the last completed download, the rule's edges (the first download, an exact tie, no rung fitting) and switching rungs without losing your place: [Why cut every film into short pieces?](/sessions/video-streaming/03-cut-into-segments)
+- The sliding window, sequence numbers, and what a player does when the segment it needs isn't listed yet or has already left: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming)
+- Large numbers, exact comparisons and speed: the coding traps below.
+
+The second problem simulates Raft leader election, which [Replication, CAP and quorums](/sessions/replication-cap-quorums/) teaches in [Who picks the new leader when the old one crashes?](/sessions/replication-cap-quorums/09-new-leader) and [Can a follower that missed a confirmed write become leader?](/sessions/replication-cap-quorums/10-missed-write). Practise it with that session's [Exam and assignment prep](/sessions/replication-cap-quorums/exam-prep).
 
 ## Common traps
 
@@ -41,7 +37,12 @@ This class posted no assignment; the lecturer said he would try to add coding qu
 - **Live players reload the media playlist** of the rung they play, not the master.
 - **Reload timing:** after a changed playlist, wait one target duration from when the last load began; after an unchanged one, half a target duration.
 - **Starting live:** RFC 8216 says not to start on a segment that begins less than three target durations from the end of the playlist. Players may relax it, so read the question's rule.
-- **Switch by time, not by number.** Add up `EXTINF` durations; rungs may number their segments differently.
+- **The last listed number is `MEDIA-SEQUENCE` + count − 1.** Numbers go up by one per segment.
+- **Three cases on every reload.** The number you need next is listed (fetch it), past the end (nothing new: wait for the next reload), or before the start (those segments are absent from the current playlist, so this player skips them).
+- **No download, no new measurement.** A reload that fetches nothing leaves the last measured throughput in place.
+- **Count lost segments by subtraction.** When the number you need is before the start, the first number listed minus the number you needed is how many left the window. A resume rule that starts later than the first listed segment skips more on top.
+- **Read the problem's own rules** for where to start, where to resume after a gap, the first rung, the safety factor, any limit on climbing, and whether a tie counts. Real players differ on every one.
+- **Switch by time, not by number,** unless the problem states that every rung uses the same numbers. Add up `EXTINF` durations; rungs may number their segments differently. Either way, changing rung never moves your place in the match.
 
 ### Who does what
 
@@ -58,6 +59,13 @@ This class posted no assignment; the lecturer said he would try to add coding qu
 
 - **A trace proves what one player fetched at that moment.** The class's 4-second segments belonged to an ad.
 - **No `.m3u8` in any name doesn't prove DASH.** Check the response's type, or find the manifest.
+
+### Coding problems
+
+- **64-bit integers.** RFC 8216 lets sequence numbers reach 2<sup>64</sup> − 1, and a difference or a running total can pass 2,147,483,647, the largest 32-bit signed integer. Use `long` in Java or `long long` in C++ (the RFC's full range needs an unsigned 64-bit type). Python's integers never overflow, so code that works there can break when ported.
+- **Compare exactly when a tie counts.** In floating point, 0.7 × 90 comes out as 62.99999999999999, so the test `63 <= 0.7 * 90` says no to a value that is exactly 70% of 90. Multiply across and compare integers instead: 63 × 10 ≤ 7 × 90. Check that the products still fit in 64 bits.
+- **Search a long sorted list, don't scan it.** Binary search finds a value in a sorted list of n in O(log n) steps, where a scan takes O(n), and a scan repeated at every step of a long input multiplies the two. Learn your language's library version and what it returns when nothing qualifies: `lower_bound` and `upper_bound` in C++, `bisect` in Python, `TreeSet` in Java.
+- **Keep each step's work to what the step touches.** Work that grows with the whole input, repeated at every step, is what makes a correct program too slow.
 
 ## Practice questions
 
@@ -98,13 +106,13 @@ This class posted no assignment; the lecturer said he would try to add coding qu
 (d) segments are numbered identically in every rung
 
 ::: details Answer
-(b) and (c). A keyframe lets a segment decode without the one before it, and aligned boundaries let the next segment come from any rung without a jump. Byte sizes differ by design (a). Numbering (d) isn't relied on: the player finds the segment by playback time, as RFC 8216 tells players to.
+(b) and (c). A keyframe lets a segment decode without the one before it, and aligned boundaries let the next segment come from any rung without a jump. Byte sizes differ by design (a). Numbering (d) isn't relied on: the player finds the segment by playback time, as RFC 8216 tells players to. Some streams, and many exercises, do number every rung identically; this design just doesn't depend on it.
 :::
 
 **6. Simulate the player.** Rules:
 
 - Segments are 6 s. Rungs are 1, 2.5 and 5 Mbps, so a segment is 6, 15 or 30 megabits.
-- Before each download, the player takes the throughput measured on the previous download and finds the highest rung at or below 80% of it. If that is lower than the current rung, it drops to it; if higher, it climbs one rung only.
+- Before each download, the player takes the throughput measured on the previous download and finds the highest rung at or below 75% of it. If that is lower than the current rung, it drops to it; if higher, it climbs one rung only.
 - Buffer after a download = (buffer before − download time) + 6 s. If the download takes longer than the buffer held, the bracket counts as 0 and the difference is a stall.
 - It starts on 5 Mbps with 8 s buffered, and the previous measurement was 10 Mbps.
 
@@ -113,11 +121,11 @@ Throughput during downloads 1 to 5 is 10, 2, 2, 12 and 12 Mbps. For each downloa
 ::: details Answer
 | # | Chosen from | Rung | Download | Buffer after |
 |---|---|---|---|---|
-| 1 | 10 Mbps: 80% is 8 | 5 Mbps | 30 ÷ 10 = 3 s | 8 − 3 + 6 = 11 s |
+| 1 | 10 Mbps: 75% is 7.5 | 5 Mbps | 30 ÷ 10 = 3 s | 8 − 3 + 6 = 11 s |
 | 2 | 10 Mbps | 5 Mbps | 30 ÷ 2 = 15 s | stall 4 s, then 0 + 6 = 6 s |
-| 3 | 2 Mbps: 80% is 1.6 | 1 Mbps, down two | 6 ÷ 2 = 3 s | 6 − 3 + 6 = 9 s |
+| 3 | 2 Mbps: 75% is 1.5 | 1 Mbps, down two | 6 ÷ 2 = 3 s | 6 − 3 + 6 = 9 s |
 | 4 | 2 Mbps | 1 Mbps | 6 ÷ 12 = 0.5 s | 9 − 0.5 + 6 = 14.5 s |
-| 5 | 12 Mbps: 80% is 9.6 | 2.5 Mbps, up one | 15 ÷ 12 = 1.25 s | 14.5 − 1.25 + 6 = 19.25 s |
+| 5 | 12 Mbps: 75% is 9 | 2.5 Mbps, up one | 15 ÷ 12 = 1.25 s | 14.5 − 1.25 + 6 = 19.25 s |
 
 The screen freezes once, for **4 s**, on download 2: the player chose from a measurement taken before the connection fell. Download 5 could afford 5 Mbps but climbs only one rung.
 :::
@@ -282,4 +290,45 @@ It first acts in **window 2**. One bad reading alone wasn't enough; two in a row
 
 ::: details Answer
 (b) and (c). A live playlist may only add segments at the end, drop them from the front or end the stream, so listed addresses keep pointing at CDN 1 (a). DNS changes reach players only as cached answers expire, and open connections keep being used (d). The post describes how the weights are decided, not how players are moved (e).
+:::
+
+**22. Follow a live player.** A smart TV in a hotel room plays a live concert in 4 s segments. Its player's rules:
+
+- Rungs are 365, 900, 1,800 and 4,500 kbps.
+- On its first reload it starts at the third segment from the end of the window.
+- On each reload it fetches at most one segment: the one it needs next, if it is listed.
+- Every rung numbers its segments the same way, so changing rung keeps the same number.
+- It picks the highest rung at or below 75% of the throughput measured on its last completed download. Before any download it assumes 1,500 kbps. If no rung fits, it takes the lowest.
+- If the segment it needs has left the window, it counts how many it lost and resumes at the third segment from the end.
+
+Reload 7 comes after the hotel's Wi-Fi dropped for about a minute.
+
+| Reload | `MEDIA-SEQUENCE` | Segments listed | Download throughput, if any (kbps) |
+|---|---|---|---|
+| 1 | 5,210 | 6 | 2,000 |
+| 2 | 5,210 | 6 | 2,400 |
+| 3 | 5,211 | 6 | 600 |
+| 4 | 5,211 | 6 | 6,400 |
+| 5 | 5,212 | 6 | 400 |
+| 6 | 5,212 | 6 | 3,000 |
+| 7 | 5,230 | 6 | 2,000 |
+| 8 | 5,231 | 6 | 1,500 |
+
+For each reload, give the segment and rung it fetches, or why it fetches nothing. How many seconds of the concert does the guest never see, and how many of those segments had left the window?
+
+::: details Answer
+Each window ends at `MEDIA-SEQUENCE` + 6 − 1.
+
+| Reload | Window | Position | 75% of last measurement | Result |
+|---|---|---|---|---|
+| 1 | 5,210 to 5,215 | starts at 5,213 | 75% of the assumed 1,500 = 1,125 | 5,213 at 900 |
+| 2 | 5,210 to 5,215 | 5,214 | 75% of 2,000 = 1,500 | 5,214 at 900 |
+| 3 | 5,211 to 5,216 | 5,215 | 75% of 2,400 = 1,800 | 5,215 at 1,800: a tie counts |
+| 4 | 5,211 to 5,216 | 5,216 | 75% of 600 = 450 | 5,216 at 365 |
+| 5 | 5,212 to 5,217 | 5,217 | 75% of 6,400 = 4,800 | 5,217 at 4,500 |
+| 6 | 5,212 to 5,217 | 5,218 | | nothing: 5,218 is past the end. With no download, 3,000 measures nothing and 400 stays the last measurement |
+| 7 | 5,230 to 5,235 | 5,218 | 75% of 400 = 300 | 5,218 to 5,229 have left the window: 5,230 − 5,218 = **12**. It resumes at 5,233, at 365: nothing fits, so the lowest |
+| 8 | 5,231 to 5,236 | 5,234 | 75% of 2,000 = 1,500 | 5,234 at 900 |
+
+The guest never sees 5,218 to 5,232: 15 segments, **60 s**. Only 12 had left the window. The other 3, 5,230 to 5,232, were still listed; the resume rule skipped them to sit closer to live. None of the rung changes moved the player's place in the concert.
 :::

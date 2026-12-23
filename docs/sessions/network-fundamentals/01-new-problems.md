@@ -178,7 +178,7 @@ Part two is the advanced material, in the order the lecturer gave it.
 
 | Block | What it covers |
 |---|---|
-| Load balancing | How balancers are configured in production, L4 vs L7, balancing that starts at DNS resolution, weighted round robin, least connections, health checks, and what happens when a server or the balancer itself dies. Consistent hashing stays in the revision. |
+| Load balancing | How balancers are configured in production, L4 vs L7, balancing that starts at DNS resolution, weighted round robin, least connections, health checks, and what happens when a server or the balancer itself dies. Consistent hashing stays in the revision. It became [DNS as a load balancer](/sessions/dns-load-balancing/), [Region failover and balancers at every layer](/sessions/failover-and-layers/) and [Uneven load and the L7 proxy lab](/sessions/uneven-load-lab/). |
 | Distributed transactions | Advanced partitioning, hot shards, skewed workloads, cross-shard and scatter-gather queries, implementing 2PC |
 | Distributed consensus | How the survivors agree on a new leader, possibly implementing one algorithm |
 | Large-scale data processing | How systems like Hive, MapReduce and Spark are built: partitioning, fault tolerance, efficiency |

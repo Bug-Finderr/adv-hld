@@ -49,7 +49,7 @@ cdn --> browser: photo, copy kept
 ::::
 
 ::: fold How does the phone reach a nearby edge? | DNS, anycast
-Through DNS, from [Application layer protocols](/sessions/application-layer/): the CDN's name server answers with the address of a nearby edge. Or through **anycast**: the CDN announces one address from many places, and internet routing delivers each packet to one of those places, usually a nearby one ([RFC 4786](https://www.rfc-editor.org/rfc/rfc4786.html)).
+Through DNS, from [Application layer protocols](/sessions/application-layer/): the CDN's name server answers with the address of a nearby edge. Or through **anycast**: the CDN announces one address from many places, and internet routing delivers each packet to one of those places, usually a nearby one ([RFC 4786](https://www.rfc-editor.org/rfc/rfc4786.html)). [How can one IP address answer from a hundred cities?](/sessions/dns-load-balancing/05-anycast-routing) covers anycast in full.
 :::
 
 ## What a CDN can serve

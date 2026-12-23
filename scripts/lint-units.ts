@@ -12,8 +12,10 @@ const targets = folders.length ? folders : readdirSync(sessionsDir)
 // One name per role across the whole site. Labels outside these patterns are errors.
 const DEFAULT_LABELS = new Set(Object.values(ACTORS).map((a) => a.label))
 const ALLOWED_LABEL = [
-  /^(App|Shard|Replica|Follower|Peer|Node|Edge|Worker|Phone|User|Browser|CDN|Router|Laptop|NAT|Shard router|Home router) \d$/,
-  /^(Users|Origin|Shard router|Leader|Follower|Signalling server|STUN server|TURN server|SFU|Encoder|Player|Packager|Upload service|Metadata DB|Flush job|Refresh job|Primary|Standby|Client|Router|Laptop|Home router|Resolver|Root server|TLD server|Authoritative server|Domain owner|Registrar|Registry|Push service|Coordinator|Sidebar store|TV|Creator|Origin shield|Warm-up job|QoS routing manager)$/,
+  /^(App|Shard|Replica|Follower|Peer|Node|Edge|Worker|Phone|User|Browser|CDN|Router|Laptop|NAT|Shard router|Home router|Orders|Partner|Sensor|Resolver|Root server|Authoritative server) \d$/,
+  /^Backend [ABC]$/,
+  /^[a-z]{2}-[a-z]+-\d$/, // an AWS region code, where the region itself is the actor
+  /^(Users|Origin|Shard router|Leader|Follower|Signalling server|STUN server|TURN server|SFU|Encoder|Player|Packager|Upload service|Metadata DB|Flush job|Refresh job|Primary|Standby|Client|Router|Laptop|Home router|Resolver|Root server|TLD server|Authoritative server|Domain owner|Registrar|Registry|Push service|Coordinator|Sidebar store|TV|Creator|Origin shield|Warm-up job|QoS routing manager|ALB|Primary ALB|Secondary ALB|NLB|L7 proxy|Route 53|API gateway|Rate counter|Firewall|Load generator)$/,
 ]
 const BANNED_LABEL = /^(Balancer|LB|App|Backend|API|Job|Server \d|DB|Cache server)$/
 

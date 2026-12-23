@@ -63,7 +63,7 @@ The class's conclusion: with TTL, invalidation is **lazy**. A read that finds th
 
 Reason 3 overstates one thing: removing expired entries on time needs no scan every second. Keep a **min-heap** of expiry times, a structure that always hands you the earliest one first (the priority queue students suggest below). A cleanup step then handles only the records that are due, never the whole cache. Real caches mix both styles. [Redis](https://redis.io/docs/latest/commands/expire/) deletes an expired key when a client touches it, and also periodically tests a few random keys that have a TTL, because some will never be read again.
 
-What stays wasteful is eager *refilling*: a database query, maybe an expensive computation, for every expired entry whether or not anyone reads it again. The exception is a few hot, expensive keys, where waiting for a reader to miss is the dangerous part: that is [the next unit](/sessions/caching-sharding/07-stampede).
+What stays wasteful is eager *refilling*: a database query, maybe an expensive computation, for every expired entry whether or not anyone reads it again. The exception is a few hot, expensive keys, where waiting for a reader to miss is the dangerous part: that is the next unit, [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede)
 
 So for `b`: leaving it alone, the class's answer, is fine, and deleting it now is fine too. Refetching it now is the waste, since nobody may ever read it.
 
@@ -103,7 +103,7 @@ Refill, the third decision, belongs to the app in cache-aside. As the two kinds 
 :::: beat
 Students asked why the app server has to do all this. They proposed three alternatives:
 
-- **Cache first.** The app writes the new value to the cache, and the cache updates the database. The lecturer's catch: the cache keeps data in RAM, so a crash before it passes the write on loses it. This idea returns as [write-back](/sessions/caching-sharding/08-write-back).
+- **Cache first.** The app writes the new value to the cache, and the cache updates the database. The lecturer's catch: the cache keeps data in RAM, so a crash before it passes the write on loses it. This idea returns as write-back in [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back)
 - **Database first.** The app writes the database, and the database pushes the new value into the cache.
 - **The cache refreshes itself.** It keeps a priority queue of expiry times and refetches each expired entry from the database on its own.
 

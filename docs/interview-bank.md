@@ -8,7 +8,7 @@ outline: [2, 2]
 
 Every question from the sessions' Interview angle pages, grouped by topic, with quick numbers to check yourself on. Say your answer out loud first, then open the model answer. Each answer ends with the unit that teaches the idea from scratch.
 
-The answers here are the short version. Each session's Interview angle page has the long one: [Network fundamentals](/sessions/network-fundamentals/interview), [Application layer protocols](/sessions/application-layer/interview), [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/interview), [Caching and sharding](/sessions/caching-sharding/interview), [Replication, CAP and quorums](/sessions/replication-cap-quorums/interview) and [Case study: video streaming](/sessions/video-streaming/interview).
+The answers here are the short version. Each session's Interview angle page has the long one: [Network fundamentals](/sessions/network-fundamentals/interview), [Application layer protocols](/sessions/application-layer/interview), [WebRTC, scaling and consistent hashing](/sessions/scaling-consistent-hashing/interview), [Caching and sharding](/sessions/caching-sharding/interview), [Replication, CAP and quorums](/sessions/replication-cap-quorums/interview), [Case study: video streaming](/sessions/video-streaming/interview), [DNS as a load balancer](/sessions/dns-load-balancing/interview), [Region failover and balancers at every layer](/sessions/failover-and-layers/interview) and [Uneven load and the L7 proxy lab](/sessions/uneven-load-lab/interview).
 
 The last section has design prompts that need ideas from several sessions at once. Those are closest to a real interview.
 
@@ -23,6 +23,9 @@ The last section has design prompts that need ideas from several sessions at onc
 - **Shard key:** the main requests first, then the key, tested against the four properties.
 - **What "saved" means:** how many copies hold a write before the user hears "done".
 - **Consistency per API:** which reads may be stale, which actions must be decided on one copy, and where the waiting sits on a normal day.
+- **How clients reach the balancer:** by a name that follows it, with a TTL you chose on purpose.
+- **What the balancer counts:** turns, connections or unfinished requests, and P99 per backend read beside the error rate.
+- **What takes over:** for a dead server, zone or region, and the three clocks that delay a DNS failover.
 - **What each fix breaks.** Every design choice brings a new problem; name the one you're accepting.
 
 ## The request path
@@ -59,16 +62,6 @@ Read: [What does "connection established" actually mean?](/sessions/network-fund
 - Scale the protection to the cost: a duplicate comment is a nuisance, a duplicate payment is a loss.
 
 Read: [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
-:::
-
-::: details "Where do L4 and L7 load balancers differ?"
-**Whether the choice of server depends on what the application said.**
-
-- **L7** reads the request: path, headers, cookies. It ends the client's TCP connection, decrypts TLS and sends the request on over its own connection. That is how it sends `/payments` and `/search` to different servers.
-- **L4** picks a server for each connection without reading the request. It is not limited to addresses and ports: AWS's Network Load Balancer hashes the protocol, both addresses, both ports and the TCP sequence number.
-- **The trade:** L7 can route by content and retry per request, but holds the certificates and does more work. L4 is cheaper, works for any protocol and can leave TLS to the servers.
-
-Read: [What is the journey of a request from your laptop to a server?](/sessions/network-fundamentals/03-request-journey) in Network fundamentals.
 :::
 
 ::: details "What does your server know about where a request came from?"
@@ -163,7 +156,7 @@ Read: [Why does one slow file hold up a whole page on HTTP/1.1?](/sessions/appli
 - It sees the resolver's location unless the resolver passes on the user's subnet (EDNS Client Subnet). Answers are cached for their TTL, so a failover reaches users only as copies expire, and some clients keep answers longer.
 - So each region still needs load balancers to spread connections across its servers and drop a dead one within seconds. A short TTL such as 60 seconds trades more lookups for faster failover.
 
-Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) and [Where does the browser look for amazon.com's address first?](/sessions/application-layer/03-dns-caches) in Application layer protocols; [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing.
+Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) and [Where does the browser look for amazon.com's address first?](/sessions/application-layer/03-dns-caches) in Application layer protocols; [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing; [Which Route 53 routing policy fits which job?](/sessions/failover-and-layers/05-routing-policies) and [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
 :::
 
 **Quick numbers**
@@ -181,9 +174,9 @@ Read: [Where does the browser look for amazon.com's address first?](/sessions/ap
 :::
 
 ::: details Your Mumbai site dies at 14:00. Health checks mark it unhealthy at 14:01, and the record's TTL is 300 seconds. When have users moved to another site?
-New lookups get another site from 14:01. A resolver that fetched Mumbai's address just before then keeps serving it until about 14:06, so users behind resolvers that respect the TTL have moved by then. Some apps and devices hold answers longer, so expect a tail.
+New lookups get another site from 14:01. A resolver that fetched Mumbai's address just before then keeps serving it until about 14:06, so users behind resolvers that respect the TTL have moved by then. Some apps and devices hold answers longer, and an app with a connection already open doesn't look the name up again, so expect a tail.
 
-Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) in Application layer protocols.
+Read: [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) in Application layer protocols; [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
 :::
 
 ## Real-time chat and calls
@@ -283,7 +276,7 @@ Read: [Should you buy a bigger server or add more servers?](/sessions/scaling-co
 - One way out: sticky sessions, routing each user back to the same server by a cookie or a hash of the user ID. Sessions vanish when that server dies, and load can drift unevenly.
 - The usual answer: move sessions to a shared store such as Redis or the database, so the servers are stateless again and any of them can answer.
 
-Read: [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing.
+Read: [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing; [How does a layer 7 balancer split one connection's requests?](/sessions/failover-and-layers/09-per-request) in Region failover and balancers at every layer.
 :::
 
 ::: details "Why not just use hash(key) mod N?"
@@ -786,6 +779,418 @@ It falls 1 s further behind with each segment, so after ten minutes new segments
 Read: [How do you stream a match that hasn't happened yet?](/sessions/video-streaming/08-live-streaming) in Case study: video streaming.
 :::
 
+## DNS in front of the balancer
+
+::: details "How do clients reach your load balancer? Can you give us its IP address?"
+**Give them a name. An ALB's addresses change whenever AWS adds or replaces its nodes.**
+
+- **What an ALB is:** a set of nodes, at least one in each availability zone you enable, behind a name in `elb.amazonaws.com` whose answer AWS updates with a 60-second TTL.
+- **Copied addresses in A records** work until AWS replaces a node. Then some clients connect to an address with no node behind it, and new nodes get no traffic through your name.
+- **A CNAME** to the ALB's name follows it, but DNS forbids a CNAME at the bare `example.com`.
+- **A Route 53 alias** works at the bare domain too. Route 53 looks the ALB up itself and answers with plain A records holding its current addresses. Queries to AWS targets are free, the TTL is the ALB's 60 seconds, and `dig` can't tell it from an A record.
+- **An answer can hold several addresses,** and the client picks one. Good clients try the next quickly if the first fails; others hang, which is why a stale record hurts some users and not others.
+- **If a partner's firewall needs fixed addresses,** an ALB alone can't give them: see the firewall question under load balancer layers.
+
+Read: [How do you point a name at a balancer whose IPs keep changing?](/sessions/dns-load-balancing/06-alias-records) in DNS as a load balancer.
+:::
+
+::: details "What TTL would you put on api.example.com?"
+**Short where the answer must change quickly, long where it rarely does, and say which ones aren't yours to set.**
+
+- **What short buys:** after a change, the last old copy expires within one TTL at every resolver that respects it.
+- **What short costs:** more queries reach the DNS host (billed per query, except aliases to AWS resources), more users wait on a fresh lookup, and if the DNS host goes down, names start failing sooner.
+- **This record:** if it is an alias to the ALB, the TTL is 60 seconds, fixed by AWS. Names that point at other names can keep long TTLs, as Airbnb's does: an hour on the name people type, 20 seconds on the CDN records at the end of the chain.
+- **A planned move:** lower the TTL at least one old TTL ahead, switch, raise it again, and keep the old server running a while for clients that keep answers too long.
+- **During a failover** the TTL is only one of three clocks, with the health check and open connections.
+
+Read: [How long should resolvers keep your DNS answers?](/sessions/dns-load-balancing/08-choose-a-ttl) in DNS as a load balancer; [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
+:::
+
+::: details "What happens if your DNS provider goes down? How is DNS itself kept up?"
+**A managed DNS host gives each zone four names, each served by a worldwide fleet, and cached answers keep working until they expire.**
+
+- **Four names:** Route 53 gives every public hosted zone four name servers. Resolvers pick one and try another on a timeout, so one name's trouble costs a few lookups a little time, not the zone.
+- **Each name is a fleet:** its addresses are announced from many locations by anycast. Route 53 gives every zone its own shuffle shard of four virtual name servers, so an attack on one customer's names leaves any neighbour at least two that work.
+- **Four TLDs:** the names sit under `.com`, `.net`, `.org` and `.co.uk`, so one TLD's outage leaves the names under the others reachable. That protects your name servers' names, not your own domain's TLD.
+- **If every name fails:** a record with a 60-second TTL starts failing within about a minute; longer TTLs survive while copies last. Some resolvers serve expired copies when name servers don't answer, but you can't count on it.
+- **Running your own DNS:** RFC 2182 recommends at least three servers on different networks and in different places, not two machines in one data centre.
+
+Read: [Why does Route 53 give every zone four name servers?](/sessions/dns-load-balancing/04-four-name-servers) and [How can one IP address answer from a hundred cities?](/sessions/dns-load-balancing/05-anycast-routing) in DNS as a load balancer.
+:::
+
+::: details "How can 8.8.8.8 be one address all over the world? Would you put your API behind anycast?"
+**Many sites announce the same address, and each router keeps its best route. It suits short exchanges, not load-aware balancing or long connections.**
+
+- **Unicast** is one address, one place. **Anycast** announces the same address from many sites over BGP; routing, not the server, decides which site each packet reaches, usually but not always the nearest on a map.
+- **Where it's used:** the 13 root server names, TLD servers, managed DNS such as Route 53, public resolvers, CDNs and AWS Global Accelerator's two static addresses.
+- **Limits:** it doesn't see load, so a busy site keeps its users until routes change. A route change mid-connection can send TCP packets to a site with no record of the connection, which resets it. A site that dies while still announcing its route swallows its catchment's traffic until the route is withdrawn.
+- **For an API:** short requests through a provider that runs anycast well, such as a CDN or Global Accelerator, are fine. For long-lived connections such as WebSockets, hand each client a unicast address for one site, through DNS steering or a first short request.
+
+Read: [How can one IP address answer from a hundred cities?](/sessions/dns-load-balancing/05-anycast-routing) in DNS as a load balancer.
+:::
+
+::: details "We want Route 53's features. Should we transfer the domain from GoDaddy too?"
+**No. Change the name servers at GoDaddy and leave the registration where it is.**
+
+- **GoDaddy wears two hats:** registrar (ownership, billing, renewal) and DNS host (answering lookups). They are joined only by the list of name servers the `.com` registry publishes for your domain.
+- **NS delegation:** create a hosted zone, then replace GoDaddy's name servers with Route 53's four at GoDaddy. From then on the `.com` servers refer resolvers to Route 53.
+- **Why not transfer:** the registrar is never asked during a lookup, so moving it changes who bills you, not who answers. The name may belong to founders or legal, or sit at a corporate registrar with a registry lock, and a transfer takes days and can be refused within 60 days of registration or the last transfer.
+- **With live traffic:** copy every record first, MX and TXT included, keep both hosts identical, and expect resolvers to keep the old `.com` referral for up to two days.
+- **Keep paying GoDaddy:** if the registration lapses, the name stops leading to Route 53 however healthy the hosted zone is.
+
+Read: [Why keep GoDaddy and move only your DNS to Route 53?](/sessions/dns-load-balancing/07-move-only-dns) in DNS as a load balancer; [What do you control when you buy a domain?](/sessions/application-layer/05-buying-a-domain) in Application layer protocols.
+:::
+
+::: details Twist: "Set the TTL to 1 second, so failover is instant."
+**It doesn't make failover instant, and it makes every lookup costlier.**
+
+- **You may not be able to:** an alias to an ALB always answers with the ALB's 60 seconds.
+- **The other clocks:** the health check has to notice the failure first, open connections keep going to the old place, and some software keeps answers longer than the TTL; Chrome keeps a successful lookup for at least 60 seconds.
+- **The costs:** every busy resolver that honours it asks about once a second, users wait on lookups far more often, and if the name servers become unreachable the name fails within seconds.
+- **What helps instead:** health-checked failover records, a TTL around 60 seconds, and clients that reconnect when a request fails.
+
+Read: [How long should resolvers keep your DNS answers?](/sessions/dns-load-balancing/08-choose-a-ttl) in DNS as a load balancer; [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
+:::
+
+**Quick numbers**
+
+::: details You run `dig api.example.com` three times against your resolver, about a second apart, and see TTLs of 60, 41 and 58. The record's TTL is 60. What do the three numbers tell you?
+Each is what one cached copy had left, not a setting. 60, the full value, is a copy fetched just then. 41 a second later can't be that copy, so another cache answered: one resolver address is often many caches. 58 fits the first copy, two seconds older. To see the configured TTL, ask one of the domain's own name servers, which always answers with the full value.
+
+Read: [Why does dig show a different TTL every time you run it?](/sessions/dns-load-balancing/09-ttl-countdown) in DNS as a load balancer.
+:::
+
+::: details A busy resolver keeps asking about `api.example.com` all day. About how many queries a day does it send your DNS host with a 60-second TTL, and with a 1-second TTL?
+About 86,400 ÷ 60 = 1,440 with 60 seconds, and about 86,400 with 1 second: sixty times more, from one resolver, however many users sit behind it. Route 53 bills per query, except for aliases to AWS resources.
+
+Read: [How long should resolvers keep your DNS answers?](/sessions/dns-load-balancing/08-choose-a-ttl) in DNS as a load balancer.
+:::
+
+## Region failover and routing policies
+
+::: details "How would you keep search running if a whole AWS region goes down?"
+**A second region with its own copy of everything, and one name that can point at either.**
+
+- **Inside the region:** servers spread over availability zones behind an ALB, each with enough headroom to absorb one loss. That covers a crashed server or a lost data centre, not a bad configuration the whole region shares.
+- **The standby:** a copy of the search stack in a second region, with its own ALB, its own servers and its own copy of the search data, kept current. Size it for all the traffic, because every shopper ends up there.
+- **The switch:** two failover alias records for `api.example.com` in Route 53, a primary and a secondary, with Evaluate Target Health. Route 53 answers with the secondary once any target group on the primary ALB has no healthy target.
+- **Say the trade-offs:** a smaller warm standby is cheaper but must scale up under load; a full-size one doubles the bill. Automatic failover can fire on a false alarm, so many teams start a regional failover by hand. And a release shipped to both regions at once breaks both, so release to one region at a time.
+
+Read: [Why keep a standby copy in a second region?](/sessions/failover-and-layers/01-standby-region) and [How does Route 53 learn that a whole region is down?](/sessions/failover-and-layers/02-region-down) in Region failover and balancers at every layer.
+:::
+
+::: details "Route 53 shows the failover happened, but users still see errors. What's going on?"
+**DNS failover is never an instant switch. Check three clocks.**
+
+- **Health check:** from the crash until Route 53 answers with the secondary. With the ALB's default settings, a dead server leaves the list 35 to 65 seconds after it dies.
+- **Resolver TTL:** resolvers, operating systems and browsers keep the old answer until its TTL runs out, 60 seconds for an alias to an ALB, counted from when each cached it. A resolver hands that answer to everyone behind it.
+- **Connection reuse:** an app with an open keep-alive or HTTP/2 connection doesn't need the address again, and a new DNS answer can't move that connection. With the ALB's default HTTP client keepalive duration of an hour, a busy connection can stay on the dead region that long unless the app reconnects.
+- **What helps:** apps that open a new connection after repeated 5xx errors, and a shorter keepalive duration set before any outage, since a new value applies only to new connections.
+
+Read: [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
+:::
+
+::: details "You set Route 53 weights to 90/10, but the 10% side serves 30% of requests. Is Route 53 broken?"
+**No. Route 53 weights the answers it gives, not the requests that follow them.**
+
+- **One answer, many users:** most lookups come from resolvers that hand one answer to everyone behind them for the TTL, so a big ISP's lookup counts the same as a five-person office's.
+- **One lookup, many requests:** after a lookup, an app can send one search or a hundred over a connection it keeps open.
+- **More caches:** browsers and operating systems keep their own copies too.
+- **If you need requests split by weight:** put weighted target groups on an ALB listener rule, where the balancer sees every request. That can't choose which region's ALB a shopper reaches, though.
+
+Read: [Why doesn't a 90/10 weight split requests 90/10?](/sessions/failover-and-layers/04-weighted-split) in Region failover and balancers at every layer.
+:::
+
+::: details "How would you release a risky new search index to 10% of users first?"
+**First ask: 10% of users, or 10% of searches? They need different tools.**
+
+- **10% of users:** pick a stable group. Hash each user ID into 100 buckets and give 10 of them the new index, through a feature flag in the app or a cookie or header that an ALB listener rule matches. The same shoppers see it every time, and nobody else does.
+- **10% of searches:** a listener rule that sends 10% of requests to a target group running the new index. Each search has a 10% chance, so a shopper who searches seven times or more is more likely than not to meet it. A rollback is one rule change that applies to the next request.
+- **DNS weight:** only when the unit of release is a whole region. The 10% is of lookups, everyone behind one resolver lands on the same side, a shopper can switch sides on a later lookup, and a rollback waits for cached answers and open connections.
+- **Either way:** watch error rates and latency on the canary, widen it step by step, and keep the old version running until the new one has proved itself, as in a blue-green move.
+
+Read: [Why doesn't a 90/10 weight split requests 90/10?](/sessions/failover-and-layers/04-weighted-split) in Region failover and balancers at every layer.
+:::
+
+::: details "Your users are in India, Europe and the US. Which Route 53 routing policy do you use?"
+**First ask what matters most: speed, or rules about where users go.**
+
+- **Speed first:** latency-based routing, one record per region. Route 53 answers with the region that has the lowest measured network latency from the user's network, which is not always the nearest on a map. With health checks, it skips a failed region for the next fastest.
+- **Rules by place:** geolocation by continent or country, and always a default record. Without one, a user who matches no rule gets no answer at all.
+- **Moving a border gradually:** geoproximity, with a bias from -99 to 99 on each region.
+- **Combine them:** an alias record can point at other records, so you can build a tree, such as geolocation first where a rule applies, latency among the regions that rule allows, and a failover pair under each region. Give each rule a fallback that is also allowed.
+- **Name the blind spot:** Route 53 sees the resolver that asks, not the user, unless the resolver passes on part of the user's address with EDNS Client Subnet.
+
+Read: [Which Route 53 routing policy fits which job?](/sessions/failover-and-layers/05-routing-policies) in Region failover and balancers at every layer.
+:::
+
+::: details "Payment data must stay in India. Can geolocation routing guarantee that?"
+**No. DNS steers; it doesn't enforce.**
+
+- **Who gets which answer:** Route 53 places the resolver, not the person. A traveller, a VPN user or anyone using a resolver abroad gets another answer.
+- **Where the rule lives:** residency is about where data is stored and processed, so it is enforced by which database holds each record and where the servers that read it run. RBI requires payment system operators to store payment data only on systems in India, with exceptions for cross-border payments.
+- **A trap in the DNS itself:** with health checks, an unhealthy India record steps aside for a larger area or the default, so a failover can send Indian users abroad.
+- **What geolocation still does:** it sends Indian users to ap-south-1 for speed, as a first step on top of the data design, not instead of it.
+
+Read: [Which Route 53 routing policy fits which job?](/sessions/failover-and-layers/05-routing-policies) in Region failover and balancers at every layer.
+:::
+
+::: details Twist: "Now the business wants regional failover in under 10 seconds."
+**Go through the three clocks, and say which one DNS can't get under 10 seconds.**
+
+- **Health check clock:** check every 5 seconds, the ALB's shortest interval, and mark a server unhealthy after two failures. Detection still takes several seconds, Route 53 needs its own moment to act, and a server that is slow for a moment now looks dead more often.
+- **Resolver TTL clock:** an alias to an ALB carries the balancer's 60-second TTL, and not every cache lets go on time. To take this clock out, stop waiting for DNS: anycast addresses in front of both regions, such as AWS Global Accelerator, send each new connection to a healthy region with no new DNS answer. It still learns of the failure from the ALB's own health checks, so measure the whole failover before promising 10 seconds.
+- **Connection reuse clock:** only the apps can end it quickly, by opening a new connection after the first errors and retrying there.
+- **Shrink who has to move:** with active-active, both regions serve all the time, so a failure moves only the failed region's users, onto a region that is already warm. It doesn't make them move faster, and both regions now need current data.
+- **Ask first:** under 10 seconds for whom? New visitors, or every search already in progress?
+
+Read: [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) and [Why keep a standby copy in a second region?](/sessions/failover-and-layers/01-standby-region) in Region failover and balancers at every layer; [How can one IP address answer from a hundred cities?](/sessions/dns-load-balancing/05-anycast-routing) in DNS as a load balancer.
+:::
+
+**Quick numbers**
+
+::: details Three search servers sit behind an ALB, and losing any one must not overload the other two. What is the most each should run at on a normal night? And with six servers?
+About 67%, two thirds: then the two survivors each carry 3 × 67% ÷ 2, about 100%. With six, at most 5 ÷ 6, about 83%. More servers waste less headroom; in practice keep a margin below either figure.
+
+Read: [Why keep a standby copy in a second region?](/sessions/failover-and-layers/01-standby-region) in Region failover and balancers at every layer.
+:::
+
+::: details Weights are 90/10. Of 100 lookups, the 90 that get the primary each lead to one search; the 10 that get the secondary come from busy resolvers and lead to 100 searches each. What share of searches does the "10%" side serve?
+1,000 of 1,090, about 92%. Weights split lookups; how many searches follow each lookup is up to the resolvers and apps behind it.
+
+Read: [Why doesn't a 90/10 weight split requests 90/10?](/sessions/failover-and-layers/04-weighted-split) in Region failover and balancers at every layer.
+:::
+
+::: details A canary gets 10% of lookups. A shopper's lookups reach Route 53 seven times over an evening. How likely is it that they meet the canary at least once?
+1 − 0.9⁷, about 52%. A 10% weight is not 10% of shoppers: by the end of an evening, about half of them can have met it.
+
+Read: [Why doesn't a 90/10 weight split requests 90/10?](/sessions/failover-and-layers/04-weighted-split) in Region failover and balancers at every layer.
+:::
+
+::: details The primary region's servers die at 21:00:00, and Route 53 answers with the secondary from 21:00:40. The alias TTL is 60 s, and a resolver cached the primary's answer at 21:00:35. Until when can its users open new connections to the dead region? And a shopper whose app keeps one HTTP/2 connection open?
+Until 21:01:35, when that cached copy expires. The shopper with an open connection keeps getting errors from the primary until the app reconnects after them, or until the ALB's keepalive duration, an hour by default, closes the connection.
+
+Read: [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
+:::
+
+::: details With geoproximity routing, a city is about 1,650 km from Mumbai and 2,900 km from Singapore. What bias on Singapore alone moves the city's lookups there?
+Route 53 compares distance × (1 − bias ÷ 100). Singapore needs 2,900 × (1 − b ÷ 100) below 1,650, so b above about 43: a bias of +44 makes it about 1,620 km. It pulls every other city near that border too, so move it in small steps.
+
+Read: [Which Route 53 routing policy fits which job?](/sessions/failover-and-layers/05-routing-policies) in Region failover and balancers at every layer.
+:::
+
+## Load balancer layers and setups
+
+::: details "What's the difference between a layer 4 and a layer 7 load balancer?"
+**What each can read, and so how often it can choose.**
+
+- **Layer 4, such as AWS's NLB:** reads addresses and ports. It picks a server when a connection opens and keeps every byte of that connection there; the NLB hashes the protocol, both addresses, both ports and the TCP sequence number. It adds little delay and carries any TCP or UDP protocol, but it can't route by path or split one connection's requests, even when it ends TLS itself.
+- **Layer 7, such as AWS's ALB:** ends the client's TLS connection, reads each HTTP request and picks a server per request: a listener rule on the path or headers picks the group, then the group's algorithm picks the server. It pays for decrypting and parsing every request, and keeps its own connections to the servers.
+- **What follows:** behind layer 4, a long-lived HTTP/2 or gRPC connection pins all its requests to one server, and a newly added server gets only new connections. Behind layer 7, servers see the balancer's address, with the client's in `X-Forwarded-For`.
+- **Choosing a setup:** an ALB alone by default; an NLB for fixed addresses, non-HTTP traffic or huge numbers of long-lived connections; both only for a feature you need from each, since every extra balancer is a bill, a hop, and health checks and timeouts to debug.
+
+Read: [What is the journey of a request from your laptop to a server?](/sessions/network-fundamentals/03-request-journey) in Network fundamentals; [What can a balancer see at each layer?](/sessions/failover-and-layers/06-balancer-layers), [Why does a layer 4 balancer send all 20 searches to one server?](/sessions/failover-and-layers/08-per-connection) and [How does a layer 7 balancer split one connection's requests?](/sessions/failover-and-layers/09-per-request) in Region failover and balancers at every layer; [Does your API need a layer 4 or a layer 7 balancer?](/sessions/uneven-load-lab/01-layer-4-or-7) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "There's a balancer at every layer. Why can one server still be overloaded?"
+**Each layer evens out only the unit it can see.**
+
+- **DNS** splits fresh lookups. One answer covers a whole resolver's users, and one lookup can lead to one request or a thousand.
+- **Layer 3 routers** split flows with ECMP. A big flow stays on one path, and a few heavy flows can hash onto the same one.
+- **Layer 4** splits connections. One long connection can carry 2,000 requests, and new servers get only new connections.
+- **Layer 7** splits requests. Requests differ in cost, and round robin keeps giving a slow server its turn.
+- **What fixes the last row:** a rule that watches the work itself, such as each server's unfinished requests.
+
+Read: [Why can load still be uneven at every layer?](/sessions/failover-and-layers/10-still-uneven) and [How do routers share traffic across equal paths?](/sessions/failover-and-layers/07-ecmp-paths) in Region failover and balancers at every layer; [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "Partners call our API. One partner's bug floods it, and the others time out. How do you protect them?"
+**Put an API gateway in front of the balancer and limit each partner by key.**
+
+- **Per call:** identify the partner (an API key, plus a credential such as a JWT to prove it), look up its plan, count the call, and refuse extras with 429 Too Many Requests and a Retry-After header. Refused calls never reach the servers.
+- **How to count:** a token bucket per partner. It holds up to B tokens and refills at r a second, so it allows bursts up to B and an average of r. A fixed one-second window lets twice the limit through around each boundary.
+- **Monthly quotas** are a second, slower counter: they enforce what the partner paid for, while the rate limit protects your servers.
+- **Why not the balancer:** routing needs only rules each balancer node keeps alone. A per-partner limit is about the total across all nodes, so it needs shared state, updated atomically (Redis `INCR` for a counter, a short Redis script for a token bucket), at the cost of a round trip per call. Balancers can do simple limits per IP; plans and quotas belong in the gateway.
+- **The cheaper variant:** give each of N gateway nodes r ÷ N. It saves the round trip but breaks when a partner's calls don't spread evenly.
+
+Read: [How do you stop one partner's bug from starving the others?](/sessions/uneven-load-lab/02-api-gateway) in Uneven load and the L7 proxy lab; [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful) in WebRTC, scaling and consistent hashing.
+:::
+
+::: details "A bank's firewall only allows fixed IP addresses. Our API sits behind an ALB. What do we do?"
+**An ALB's addresses change as AWS adds and replaces nodes, so give the bank addresses that don't.**
+
+- **Why the name won't do:** a classic firewall matches addresses and ports in each packet. The name was used once, in the DNS lookup.
+- **NLB in front:** one static IPv4 address per availability zone, or Elastic IPs you own. Register the ALB as the NLB's target behind a TCP listener; the ALB still ends TLS and routes by path. The bank allows two or three addresses, once.
+- **Alternatives:** AWS Global Accelerator's two static anycast addresses, or an ALB that draws its addresses from your own IPAM pool.
+- **The costs:** two balancers to pay for, an extra hop, two sets of health checks and timeouts to debug. Enabling a new availability zone adds an address, so send it to the bank first.
+- **Ask first** whether their firewall can allow a domain by reading the TLS SNI. If it can, the ALB alone is enough.
+
+Read: [What address should a partner's firewall allow?](/sessions/uneven-load-lab/03-partner-allow-list) in Uneven load and the L7 proxy lab; [How do you point a name at a balancer whose IPs keep changing?](/sessions/dns-load-balancing/06-alias-records) in DNS as a load balancer.
+:::
+
+**Quick numbers**
+
+::: details A partner's token bucket holds B = 50 tokens and refills at r = 10 a second. A bug starts sending 60 calls a second into a full bucket. When does the first 429 come, and how many calls pass each second after that?
+The bucket drains by 60 − 10 = 50 a second, so it is empty after 50 ÷ 50 = 1 second. From then on only the refill passes: 10 calls a second, and the other 50 get 429.
+
+Read: [How do you stop one partner's bug from starving the others?](/sessions/uneven-load-lab/02-api-gateway) in Uneven load and the L7 proxy lab.
+:::
+
+::: details A layer 4 balancer spreads twelve long-lived connections over three servers, four each. One connection carries 2,000 requests a minute and the other eleven 20 each. How much work does each server get?
+The server holding the busy connection gets 2,000 + 3 × 20 = 2,060 requests a minute; the other two get 80 each. Equal connections, about 26 times the work. Only a balancer that sees requests can split that connection's load.
+
+Read: [Why can load still be uneven at every layer?](/sessions/failover-and-layers/10-still-uneven) in Region failover and balancers at every layer.
+:::
+
+## Uneven load and balancing rules
+
+::: details "Round robin sends every server the same traffic, but one of them is drowning. What's going on?"
+**Arrivals are equal, work isn't: the slow server holds more requests open at once. Find out why before changing the algorithm.**
+
+- **What the numbers say:** A, B and C each receive 100 searches a second, yet C has 20 in flight against 5 each on A and B. In flight means sent by the balancer and not yet seen to end, including requests waiting in C's queue.
+- **Why:** at equal arrival rates, a server that keeps more in flight over time is keeping each request longer. If the 20 against 5 holds steady, C takes about four times as long per search.
+- **Don't swap the algorithm first.** It can hide the cause (a bad build on C that the deploy then rolls to A and B), spread a shared problem (a slowing database) onto A and B, or miss it entirely (sticky sessions keep a heavy client on C whatever the algorithm says).
+- **Measure, with A and B as the control group:** P50 and P99, in flight, errors and timeouts per backend; C's CPU, memory, garbage-collection pauses, disk and network; which clients and kinds of query reach C; how fast C's database and cache answer it; what changed on C.
+- **Then decide.** If C is broken, fix C. If C is simply slower and must stay, an algorithm that watches in-flight counts sends it less.
+
+Read: [Why does one server drown when round robin is fair?](/sessions/dns-load-balancing/01-fair-but-slow) in DNS as a load balancer; [Why does the slow server hold four times as many requests?](/sessions/uneven-load-lab/04-in-flight) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "Three identical servers get the same traffic, but one has four times the requests in flight. Why?"
+**Equal arrivals times unequal response times give unequal work. That is Little's law.**
+
+- **The law:** in flight = arrival rate × response time, L = λ × W, averaged over time. At 100 a second, a server that answers in 50 ms holds 5; one that takes 200 ms holds 20.
+- **So the slow one is slow,** not overloaded with extra traffic. Round robin balanced arrivals exactly, as it promises; it never looks at how long anything takes.
+- **Read it backwards:** W = L ÷ λ. 20 in flight at 100 a second means 200 ms per request, without timing one.
+- **What to do:** find out why that server is slow (a bad host, a slow dependency, fewer workers), and meanwhile switch the balancer to a rule that counts in-flight work, so it sends the slow server less.
+
+Read: [Why does the slow server hold four times as many requests?](/sessions/uneven-load-lab/04-in-flight) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "Why do you track P99 instead of the average?"
+**The average hides the slow tail, and users meet the tail far more often than 1% of the time.**
+
+- **What P99 is:** sort a window's requests by time; 99% finish within P99, and the slowest 1% take that long or longer.
+- **Why the average misleads:** 980 searches at 40 ms and 20 at 400 ms average 47 ms, which reads like noise. P99 is 400 ms, ten times the typical search.
+- **Requests, not users:** a shopper who makes 20 searches meets at least one in the slowest 1% about 18% of the time, and 100 searches 63% of the time (1 − 0.99^n, if slow searches strike independently).
+- **Dashboard traps:** percentiles can't be averaged across servers or minutes; add latency histograms bucket by bucket and read the percentile from the total. A window with few requests gives a noisy P99. Fast errors pull percentiles down, so read P99 beside the error rate.
+
+Read: [What does P99 latency show that the average hides?](/sessions/dns-load-balancing/02-p99-latency) in DNS as a load balancer.
+:::
+
+::: details Twist: "Every backend's P99 looks fine, but the product page, which calls 30 services, is slow."
+**The page waits for its slowest call, so the tails of 30 calls add up.**
+
+- **The arithmetic:** if each call independently has a 1% chance of being slower than its own P99, a page meets at least one such call 1 − 0.99^30 ≈ 26% of the time.
+- **Measure the page itself:** track the page's own P99, not only each backend's.
+- **Shrink the exposure:** fewer calls on the path the user waits for, calls in parallel rather than one after another, and timeouts on each.
+- **Cut the tail directly:** hedged requests. When a reply is late, send the same read to another replica and use whichever answers first.
+
+Read: [What does P99 latency show that the average hides?](/sessions/dns-load-balancing/02-p99-latency) in DNS as a load balancer; [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding.
+:::
+
+::: details "Round robin or least requests?"
+**Least requests when requests vary in cost or servers vary in speed; round robin is fine when they don't.**
+
+- **Round robin** gives each server the same share of new requests. With equal servers and similar requests, that is enough, and it is the ALB's default.
+- **Least requests** sends each request to the server with the fewest in flight. The balancer keeps those counts itself, adding one on each send and taking one away on each reply, so it asks nobody.
+- **What it buys:** by Little's law, equal in-flight counts mean each server's share follows its speed. A server that turns four times slower gets about a quarter of what the fast ones get, with nobody changing a weight.
+- **Weights** are for differences you know in advance, such as a smaller machine or a 5% canary. They can't follow a server that slows down at run time.
+- **Measure before you trust it:** real servers slow down as they fill, so check with a fair benchmark.
+
+Read: [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "We have 500 servers behind 30 balancers. Does least requests still work?"
+**Use two random choices: pick two servers at random and send to the one with fewer in flight.**
+
+- **Least requests at this scale** compares 500 counts on every pick, and worse, it herds: each balancer sees only its own requests, and when one server looks emptiest to all of them (a new server, or one that just cleared a backlog), all 30 pile onto it at once.
+- **Two random choices** reads two counts whatever the pool size. The busiest server loses every comparison against a different server, and different balancers mostly draw different pairs, so they herd far less.
+- **The maths:** with n requests on n servers, one random pick leaves the busiest with about ln n ÷ ln ln n; two picks cut it to about ln ln n ÷ ln 2. The second pick is the big win; a third adds only a constant.
+- **What ships:** Envoy's least request policy draws two by default when weights are equal, HAProxy's `random` draws two, and NGINX has `random two least_conn`. The ALB doesn't offer it.
+
+Read: [Why check two random servers instead of all of them?](/sessions/uneven-load-lab/07-two-choices) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "How many worker threads does each search server need?"
+**Enough to cover arrival rate × service time, with headroom on top.**
+
+- **Capacity** = worker slots ÷ service time. 20 slots at 200 ms finish 100 searches a second.
+- **Utilization** = arrival rate ÷ capacity. At exactly 100% there is no room for a hiccup: 10% slower searches and the queue starts growing.
+- **Above 100%,** the queue grows by arrivals minus capacity every second, linearly, and each new request waits behind all of it. 100 a second into 80 a second of capacity adds 20 a second; after 5 seconds a new search waits 1.25 s before its own work starts.
+- **Below 100%,** random arrivals still queue. In the simplest model, the response time is twice the work at 50% busy and ten times at 90%. So plan peak load well below capacity.
+- **When it overflows anyway:** send that server less, add capacity, or shed load with a bounded queue and a fast 503.
+
+Read: [What happens when requests arrive faster than a server finishes?](/sessions/uneven-load-lab/05-queues-grow) and [Why does the slow server hold four times as many requests?](/sessions/uneven-load-lab/04-in-flight) in Uneven load and the L7 proxy lab.
+:::
+
+::: details "All our health checks pass, but users are getting errors from one server. How?"
+**A health check proves only the endpoint it calls.**
+
+- **Liveness vs readiness:** a readiness check should answer "can this server serve real requests now?" A `/ready` that answers 200 as soon as the process runs passes even when, say, the search index failed to load.
+- **Make it check what the server needs:** its own index, disk and memory. Not a shared database: when it stalls for longer than the checks take to react, every server fails together and the balancer has nobody left, or fails open.
+- **Let real traffic vote:** passive outlier detection counts each backend's failures in a row on real requests and ejects it from new picks for a cooldown. Envoy's defaults: 5 consecutive 5xx, 30 s base ejection, at most 10% of hosts ejected at once.
+- **Know its blind spots:** a streak counter misses a server that fails every other request, so watch per-backend error rates too, and a passing active check can bring an ejected host straight back unless you turn that off.
+- **After a restart,** slow start gives the cold server a small share that grows, so it warms up on light traffic.
+
+Read: [How can a server pass its health check and still fail searches?](/sessions/uneven-load-lab/09-ready-but-failing) in Uneven load and the L7 proxy lab; [Why is adding app servers easy but splitting a database hard?](/sessions/scaling-consistent-hashing/06-stateless-or-stateful#how-does-the-load-balancer-know-who-is-alive) in WebRTC, scaling and consistent hashing.
+:::
+
+::: details "How would you test whether a new balancing policy is actually better?"
+**Send the same load at a fixed rate to both, and count failures as well as speed.**
+
+- **Open load:** requests arrive on schedule whatever happened to the earlier ones, as real shoppers do (k6's constant-arrival-rate executor). A fixed number of users, each waiting for its reply, eases off exactly when the system struggles and hides the slow moments.
+- **Size the generator:** it needs rate × response time requests open at once. When it can't start a scheduled request, that is a dropped iteration; flag the run.
+- **Keep it fair:** same rate, query mix, deadlines and machines; a warm-up kept out of the measurement window; one change at a time; several repeats, interleaved, all shown.
+- **Read P99 with the failures:** errors that come back in milliseconds pull percentiles down. Report success rate, error rate, successful requests per second, timeouts and per-backend counts beside P95 and P99.
+
+Read: [How do you know one balancing policy really beats another?](/sessions/uneven-load-lab/10-fair-comparison) in Uneven load and the L7 proxy lab.
+:::
+
+::: details Twist: "Now you write the proxy yourself. What must it get right?"
+**Every request it counts in must be counted out, exactly once, however it ends.**
+
+- **The steps:** accept, pick a backend, add one to its in-flight count, forward with an upstream deadline, relay the answer or turn the failure into an error, take one away. Record which backend, how long and how it ended.
+- **Counting safely:** "count + 1" is a read, an add and a write, so two requests at once can lose an update. Picking the least loaded backend and counting it in must also be one step, or a burst all picks the same backend. Use a lock or atomic operations, and never hold a lock while waiting on a backend.
+- **Every ending:** an answer, a refused or reset connection, a passed deadline, a client that gave up. Miss one and that backend's count only grows; count one twice and it falls without limit.
+- **The deadline** sits below the client's own timeout, so the proxy answers first. A request the proxy gave up on may still finish on the backend, so don't blindly retry anything that isn't safe to repeat.
+- **Whose failure:** 502 for a bad or missing response, 503 for "can't take it now" (from the backend or from a proxy with nobody to send to), 504 for a passed deadline. The same code can come from two places, so the log has to say which.
+
+Read: [What does an L7 proxy do with every request?](/sessions/uneven-load-lab/08-inside-the-proxy) in Uneven load and the L7 proxy lab; [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
+:::
+
+**Quick numbers**
+
+::: details A server receives 200 requests a second and holds 30 in flight on average. What is its average response time? If it slows to 400 ms at the same rate, how many does it hold?
+W = L ÷ λ = 30 ÷ 200 = 0.15 s, so 150 ms. At 400 ms: L = 200 × 0.4 = 80 in flight.
+
+Read: [Why does the slow server hold four times as many requests?](/sessions/uneven-load-lab/04-in-flight) in Uneven load and the L7 proxy lab.
+:::
+
+::: details A search server has 24 worker slots, and each search takes 300 ms of work. 120 searches arrive a second. What is its capacity, how fast does its queue grow, and how long does a search arriving 10 seconds in wait before its work starts?
+Capacity is 24 ÷ 0.3 = 80 a second, so it runs at 150%. The queue grows by 120 − 80 = 40 a second, to 400 after 10 seconds. A new search waits 400 ÷ 80 = 5 s, then takes its 0.3 s of work.
+
+Read: [What happens when requests arrive faster than a server finishes?](/sessions/uneven-load-lab/05-queues-grow) in Uneven load and the L7 proxy lab.
+:::
+
+::: details In the simplest queueing model, response time = 1 ÷ (capacity − arrival rate). A server can finish 100 requests a second. What is its response time at 50, 90 and 99 arrivals a second?
+20 ms, 100 ms and 1 s: twice the 10 ms of work at 50% busy, ten times at 90%, a hundred times at 99%. That is why peak load is planned well below capacity.
+
+Read: [What happens when requests arrive faster than a server finishes?](/sessions/uneven-load-lab/05-queues-grow) in Uneven load and the L7 proxy lab.
+:::
+
+::: details You sort 250 searches from one minute by time. Which one is P99 by nearest rank? And if a page waits on 50 calls, each with a 1% chance of being slower than its own P99, how often is the page slow?
+Position 0.99 × 250 = 247.5, rounded up to 248: the third slowest search. The page is slow 1 − 0.99⁵⁰, about 39% of the time, if the calls are slow independently.
+
+Read: [What does P99 latency show that the average hides?](/sessions/dns-load-balancing/02-p99-latency) in DNS as a load balancer.
+:::
+
+::: details A load test must keep 400 searches a second arriving while each takes 0.25 s. How many requests must the generator hold open? If searches slow to 2 s and it has 200 virtual users, what happens?
+400 × 0.25 = 100 open on average, so give it room above that. At 2 s, 200 users keep only 200 ÷ 2 = 100 searches a second going. The other 300 scheduled each second are dropped iterations, missing from every latency number, so the run must be flagged.
+
+Read: [How do you know one balancing policy really beats another?](/sessions/uneven-load-lab/10-fair-comparison) in Uneven load and the L7 proxy lab.
+:::
+
 ## Cross-session design prompts
 
 Each prompt needs ideas from several sessions. Sketch your own answer first, then open the outline and check what you missed.
@@ -856,4 +1261,37 @@ Each prompt needs ideas from several sessions. Sketch your own answer first, the
 - **Likes:** the record that you liked a reel is durable; the number beside the heart can lag. Split a hot like counter into sub-keys on different shards. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding; [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
 - **Counter cluster:** counters placed with consistent hashing, so the flush job must visit every server. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding; [How does a hash ring keep most users in place?](/sessions/scaling-consistent-hashing/08-hash-ring) in WebRTC, scaling and consistent hashing.
 - **Twist:** the database has three replicas, and the cache server holding the counts, only in RAM and with no copy of its own, crashes. Every view since the last flush is gone, because those counts never reached the database for any replica to copy. Read: [What survives if the whole server is destroyed?](/sessions/replication-cap-quorums/04-destroyed-server) in Replication, CAP and quorums.
+:::
+
+::: details 8. Design product search for an e-commerce sale night, when traffic jumps tenfold for a few hours and the whole region must be able to fail.
+- **Front door:** `api.example.com` is a Route 53 alias to the region's ALB, never copied addresses, so DNS follows the balancer as AWS adds nodes for the night. Read: [How do you point a name at a balancer whose IPs keep changing?](/sessions/dns-load-balancing/06-alias-records) in DNS as a load balancer.
+- **Inside the region:** a listener rule sends `/search` to the search target group, spread over availability zones, using least outstanding requests rather than round robin, because searches differ in cost. Read: [How does a layer 7 balancer split one connection's requests?](/sessions/failover-and-layers/09-per-request) in Region failover and balancers at every layer; [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn) in Uneven load and the L7 proxy lab.
+- **Size it:** each server's capacity is worker slots ÷ service time. Run the peak well below it, with enough headroom to lose a server or a zone. Read: [What happens when requests arrive faster than a server finishes?](/sessions/uneven-load-lab/05-queues-grow) in Uneven load and the L7 proxy lab; [Why keep a standby copy in a second region?](/sessions/failover-and-layers/01-standby-region) in Region failover and balancers at every layer.
+- **Hot queries and images:** serve popular searches from a shared cache with stampede protection, so the sale banner's query doesn't reach the index once per shopper; serve product images from a CDN. Read: [What happens when a thousand requests miss at once?](/sessions/caching-sharding/07-stampede) and [When is a CDN worth paying for?](/sessions/caching-sharding/02-cdn-worth-it) in Caching and sharding.
+- **The index:** split across shards, so each query asks every shard and waits for the slowest. Watch each shard's P99, not the average. Read: [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding; [What does P99 latency show that the average hides?](/sessions/dns-load-balancing/02-p99-latency) in DNS as a load balancer.
+- **Region loss:** failover alias records with Evaluate Target Health, a standby region sized for every shopper, apps that reconnect after repeated 5xx, and no release that ships to both regions at once. Read: [How does Route 53 learn that a whole region is down?](/sessions/failover-and-layers/02-region-down) and [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
+- **Before the night:** an open-model load test at the expected arrival rate, with a warm-up and repeats, reading failures beside P99. Read: [How do you know one balancing policy really beats another?](/sessions/uneven-load-lab/10-fair-comparison) in Uneven load and the L7 proxy lab.
+- **Twist:** an hour in, one search server's P99 triples while the others look fine. Compare it with its healthy peers before touching the algorithm: a bad build on that server alone would roll onto the rest with the next deploy. Meanwhile least requests already sends it less, and passive outlier detection ejects it if it starts failing outright. Read: [Why does one server drown when round robin is fair?](/sessions/dns-load-balancing/01-fair-but-slow) in DNS as a load balancer; [How can a server pass its health check and still fail searches?](/sessions/uneven-load-lab/09-ready-but-failing) in Uneven load and the L7 proxy lab.
+:::
+
+::: details 9. Design a delivery company's public API: hundreds of business partners create and track shipments, some from behind strict firewalls, with a standby region for disasters.
+- **Per-partner limits:** an API gateway in front of the ALB checks each partner's API key and credential, looks up its plan, and enforces a token bucket and a monthly quota, answering 429 with Retry-After. Read: [How do you stop one partner's bug from starving the others?](/sessions/uneven-load-lab/02-api-gateway) in Uneven load and the L7 proxy lab.
+- **Limit by key, not address:** a partner's whole office can arrive as one public IP behind NAT. Read: [How does a whole hostel share one public IP?](/sessions/network-fundamentals/10-sharing-one-ip) in Network fundamentals.
+- **Firewalls:** partners that allow-list addresses get an NLB's static addresses in front of the ALB, or AWS Global Accelerator's two anycast addresses. Read: [What address should a partner's firewall allow?](/sessions/uneven-load-lab/03-partner-allow-list) in Uneven load and the L7 proxy lab.
+- **Create a shipment once:** the partner sends one request ID per shipment, so a retry after a timeout or a failover can't book two pickups. Read: [Why can one tap on Pay charge you twice?](/sessions/network-fundamentals/02-pay-twice) in Network fundamentals.
+- **Storage:** shard shipments by shipment ID, which every tracking call carries. Keep each partner's list of shipments in a second store keyed by partner, since one big partner as the shard key would make a hot shard. Read: [How do you split a database that outgrew one machine?](/sessions/caching-sharding/09-split-by-what) and [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding; [What still breaks after you pick a good shard key?](/sessions/replication-cap-quorums/01-what-sharding-breaks) in Replication, CAP and quorums.
+- **Tracking can lag, booking can't:** tracking reads come from followers or a cache; a new shipment is confirmed only once a majority holds it. Read: [Which features can live with a stale answer?](/sessions/replication-cap-quorums/06-per-feature) and [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) in Replication, CAP and quorums.
+- **Standby region:** failover alias records with Evaluate Target Health. Data reaches it asynchronously, so say how much confirmed work a regional failover can lose. Read: [Why keep a standby copy in a second region?](/sessions/failover-and-layers/01-standby-region) in Region failover and balancers at every layer; [How many replicas should confirm a write?](/sessions/replication-cap-quorums/07-confirm-a-write) in Replication, CAP and quorums.
+- **Twist:** the region fails over, and every call from the partner with the strict firewall starts failing. Its firewall allows only the primary NLB's addresses, so the standby is unreachable for it whatever DNS says. Give such partners the standby's addresses ahead of time, or put Global Accelerator's two addresses in front of both regions. Read: [What address should a partner's firewall allow?](/sessions/uneven-load-lab/03-partner-allow-list) in Uneven load and the L7 proxy lab; [Why do shoppers still get errors after Route 53 fails over?](/sessions/failover-and-layers/03-failover-delay) in Region failover and balancers at every layer.
+:::
+
+::: details 10. Design the backend for 200,000 warehouse temperature sensors that hold raw TCP connections open and send a reading every few seconds, with a live dashboard and alerts.
+- **Front door:** an NLB, because the sensors speak raw TCP, not HTTP, and hold very many long-lived connections. Read: [Does your API need a layer 4 or a layer 7 balancer?](/sessions/uneven-load-lab/01-layer-4-or-7) in Uneven load and the L7 proxy lab.
+- **Uneven by design:** each connection stays on the server it was given, so balance by open connections and expect a few chatty sensors to make some servers hotter. Read: [Why does a layer 4 balancer send all 20 searches to one server?](/sessions/failover-and-layers/08-per-connection) in Region failover and balancers at every layer; [Which backend should get the next request?](/sessions/uneven-load-lab/06-next-turn) in Uneven load and the L7 proxy lab.
+- **Reconnect storms:** when a server dies, its sensors all reconnect at once. Give them exponential backoff with jitter, and let a returning server take a growing share. Read: [Why did the app show the old price?](/sessions/caching-sharding/05-stale-price) in Caching and sharding; [How can a server pass its health check and still fail searches?](/sessions/uneven-load-lab/09-ready-but-failing) in Uneven load and the L7 proxy lab.
+- **Take it in, then process:** connection servers append each reading to a durable queue; workers store it and check alert rules. Read: [What happens between upload and ready to stream?](/sessions/video-streaming/07-upload-pipeline) in Case study: video streaming.
+- **Storage:** readings sharded by sensor ID, which every write carries. A warehouse's dashboard reads a summary kept per warehouse instead of asking every shard. Read: [How do you split a database that outgrew one machine?](/sessions/caching-sharding/09-split-by-what) and [Which key avoids asking every shard?](/sessions/caching-sharding/10-avoid-fan-out) in Caching and sharding.
+- **Running totals:** keep them in a cache and flush every minute, accepting that a cache crash loses up to a minute of a summary, never the raw readings in the queue. Read: [How do you count views without drowning the database?](/sessions/caching-sharding/08-write-back) in Caching and sharding.
+- **TCP or UDP:** a late reading is soon replaced by the next, so UDP would also do, and an NLB carries UDP. TCP is simpler if every reading must be stored. Read: [Why does one lost packet freeze a video call?](/sessions/application-layer/02-video-call-freeze) in Application layer protocols.
+- **Twist:** ops adds four servers at 21:00, but they sit nearly idle while the old ones stay hot. A layer 4 balancer gives new servers only new connections, and sensors almost never reconnect. Have the old servers close a few connections at a time, so those sensors reconnect onto the new ones. Read: [Why can load still be uneven at every layer?](/sessions/failover-and-layers/10-still-uneven) in Region failover and balancers at every layer.
 :::

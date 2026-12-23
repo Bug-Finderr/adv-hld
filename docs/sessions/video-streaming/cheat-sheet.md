@@ -31,6 +31,7 @@ order: 3
 | Segment | A few seconds of one rung (the lecturer: chunk), fetchable and decodable alone, starting on a keyframe, with boundaries at the same moments in every rung. Cut by time, never by size |
 | Length | Apple: 6 s targets; 4 to 8 common. Shorter: faster start, faster reactions, less live delay, more requests |
 | ABR | The player picks each next segment's rung from measured throughput and its buffer. A quality change reaches the screen after the buffered segments play |
+| ABR edges | First download: no measurement yet, so a low or configured rung or a default guess (hls.js: a 500 kbps default). A sample needs a download (in the class's rule, a completed one). "At or below" includes a tie; if nothing fits, the lowest rung. Safety factors and climb limits vary by player: follow the problem's rule |
 | Buffer | After = max(0, before − download time) + segment length. A download longer than the buffer stalls the screen for the difference. Startup threshold and steady-state target are separate settings, counted in seconds |
 | Heartbeats | Telemetry (failures, rebuffering, round-trip time), not the rung choice |
 
@@ -41,7 +42,7 @@ order: 3
 | Master | The spec's multivariant playlist: one `EXT-X-STREAM-INF` per variant, then its media playlist's address. RFC 8216 requires `BANDWIDTH` (peak, audio included); Apple also requires `AVERAGE-BANDWIDTH`, `CODECS`, `RESOLUTION`, `FRAME-RATE` |
 | Media | `EXTINF` duration, then the segment's address, in order. Every `EXTINF`, rounded, ≤ `EXT-X-TARGETDURATION`. A film: `PLAYLIST-TYPE:VOD` and `ENDLIST` |
 | Name vs type | Read the tags, not the file name. `.m3u8` is a convention; a `Content-Type` also marks a playlist |
-| Switching | Load the other rung's media playlist and add up durations to find the segment covering the point the buffer has reached; never match by segment number |
+| Switching | Load the other rung's media playlist and add up durations to find the segment covering the point the buffer has reached. Don't match by segment number unless the problem says every rung numbers alike |
 | Transport | Reliable delivery: HTTP/1.1 or HTTP/2 over TCP, HTTP/3 over QUIC. A video call drops late frames instead |
 | DASH | Same idea with an XML manifest (MPD). JioHotstar's website in Chrome used HLS; its engineers describe DASH on Android. Google documented DASH for YouTube's browser player |
 | Inspecting | DevTools Network, Keep log, filter `m3u8` or `mime-type:`. A trace proves what one player fetched at that moment: the class's 4 s segments were an ad's. `Key-Pair-Id` in an address marks a CloudFront signed URL |
@@ -61,7 +62,9 @@ order: 3
 | Topic | Remember |
 |---|---|
 | Playlist | No `ENDLIST` until the end. A sliding window; `MEDIA-SEQUENCE` numbers the first segment listed. The packager lists a segment only once it is complete |
-| Polling | Players reload the media playlist, not the master: one target duration after the last load began, half that if unchanged |
+| Polling | Players reload the media playlist, not the master: one target duration after the last load began, half that if unchanged. Switching rung: stop reloading the old rung's playlist, reload the new one's, keep your place |
+| Position | The number of the next segment needed. Numbers rise by one per segment; last listed = `MEDIA-SEQUENCE` + count − 1. Up to 2<sup>64</sup> − 1: 64-bit integers, unsigned for the full range |
+| Falling behind | Each reload, the needed number is listed (fetch), past the end (wait; no download, no new measurement) or before the start (absent from the playlist, so skipped). If behind: left the window = first listed − needed; resuming later than the first listed skips more. Resume at a listed segment by policy: oldest, or nearer the live edge (hls.js) |
 | Start | RFC 8216: should not start on a segment beginning less than three target durations from the end: 12 s with 4 s segments, 18 s with 6 s |
 | Delay | Start margin + newest segment filling + encode, transcode and package + delivery: roughly 14 to 18 s with 4 s segments. A few seconds needs Low-Latency HLS; under one, usually WebRTC |
 | Chain | Cameras, production, encoder, transcoder (every rung, must keep pace: run enough in parallel), packager, CDN, player |
